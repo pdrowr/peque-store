@@ -28,19 +28,25 @@ y completa `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABA
    npm run seed
    ```
 4. En *Authentication → URL Configuration* agrega `http://localhost:3000/admin/auth/callback` y la URL de producción (`https://TU-APP.vercel.app/admin/auth/callback`) a *Redirect URLs*.
-5. Entra a `/admin/login`, pide el enlace mágico con tu correo y ábrelo. La primera vez tu cuenta queda como `customer`. Hazla admin desde *SQL Editor*:
+5. Ejecuta también `supabase/migrations/20260911000003_admin_emails.sql`. Los correos listados en el ajuste `admin_emails` quedan como administradores automáticamente al iniciar sesión por primera vez. Para agregar otro admin:
    ```sql
-   update public.profiles set role = 'admin'
-   where id = (select id from auth.users where email = 'tu@correo.cl');
+   update public.settings set value = 'uno@correo.cl,otro@correo.cl' where key = 'admin_emails';
    ```
-   Recarga `/admin` y ya tienes acceso.
+   Si el usuario ya existía, además: `update public.profiles set role = 'admin' where email = 'otro@correo.cl';`
+6. Entra a `/admin/login`, pide el enlace mágico con tu correo y ábrelo.
 
 ## Desplegar en Vercel
 
-1. Sube el repo a GitHub.
-2. En [vercel.com/new](https://vercel.com/new) importa el repo. Framework: Next.js, sin cambios de build.
-3. En *Environment Variables* agrega las tres variables de Supabase y `NEXT_PUBLIC_SITE_URL` con la URL final.
-4. Deploy. Luego agrega la URL de producción a los *Redirect URLs* de Supabase Auth (paso 4 de arriba).
+Estado actual: el proyecto `peque-store` de Vercel despliega automáticamente cada push a `main` de `pdrowr/peque-store`, y la integración Supabase → Vercel mantiene sincronizadas las variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, entre otras). Producción: https://peque-store.vercel.app
+
+Para reproducirlo desde cero:
+
+1. Sube el repo a GitHub e impórtalo en [vercel.com/new](https://vercel.com/new). Framework: Next.js, sin cambios de build.
+2. Instala la integración de Supabase desde el Marketplace de Vercel y vincula el proyecto de Supabase existente. Eso crea las variables de entorno.
+3. Agrega `NEXT_PUBLIC_SITE_URL` con la URL final y redespliega.
+4. Agrega la URL de producción a los *Redirect URLs* de Supabase Auth (paso 4 de arriba).
+
+Para desarrollo local con la base real: `vercel env pull .env.local --environment=production`.
 
 Plan Hobby de Vercel: solo uso no comercial. Plan Free de Supabase: el proyecto se pausa tras 7 días sin actividad y se reactiva desde el dashboard.
 
