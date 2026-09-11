@@ -246,10 +246,10 @@ const promoSchema = z.object({
 });
 
 const DEFAULT_BOLTS = [
-  { color: "#FF4D8D", style: { width: 54, top: 18, left: 24, transform: "rotate(-8deg)" } },
+  { color: "#BA2454", style: { width: 54, top: 18, left: 24, transform: "rotate(-8deg)" } },
   { color: "#FFC93C", style: { width: 42, top: 90, left: 70, transform: "rotate(12deg)" } },
   { color: "#FFC93C", style: { width: 60, top: 30, right: 110, transform: "rotate(6deg)" } },
-  { color: "#FF4D8D", style: { width: 34, bottom: 24, right: 60, transform: "rotate(-14deg)" } },
+  { color: "#BA2454", style: { width: 34, bottom: 24, right: 60, transform: "rotate(-14deg)" } },
 ];
 
 export async function savePromo(_: ActionState, formData: FormData): Promise<ActionState> {
