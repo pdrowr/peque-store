@@ -122,10 +122,16 @@ export async function deleteProduct(id: string): Promise<ActionState> {
   return { ok: true };
 }
 
+const MAX_PRODUCT_IMAGES = 3;
+
 export async function registerProductImage(productId: string, storagePath: string) {
   await requireAdmin();
   const supabase = await createClient();
   const { count } = await supabase.from("product_images").select("id", { count: "exact", head: true }).eq("product_id", productId);
+  if ((count ?? 0) >= MAX_PRODUCT_IMAGES) {
+    await supabase.storage.from("products").remove([storagePath]);
+    return fail(`Máximo ${MAX_PRODUCT_IMAGES} imágenes por producto.`);
+  }
   const { data, error } = await supabase
     .from("product_images")
     .insert({ product_id: productId, storage_path: storagePath, sort_order: count ?? 0 })

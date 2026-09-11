@@ -8,18 +8,25 @@ import { publicImageUrl } from "@/lib/supabase/env";
 export type ImageRecord = { id: string; storage_path: string; sort_order: number };
 
 const MAX_BYTES = 5 * 1024 * 1024;
+export const MAX_IMAGES = 3;
 
 export function ImageUploader({ productId, initial }: { productId: string; initial: ImageRecord[] }) {
   const [images, setImages] = useState<ImageRecord[]>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const remaining = MAX_IMAGES - images.length;
+  const full = remaining <= 0;
+
   const upload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setBusy(true);
     setError(null);
     const supabase = createClient();
-    for (const file of Array.from(files)) {
+    const selected = Array.from(files);
+    const accepted = selected.slice(0, Math.max(0, remaining));
+    if (selected.length > accepted.length) setError(`Solo se pueden subir ${MAX_IMAGES} imágenes por producto. Se omitieron ${selected.length - accepted.length}.`);
+    for (const file of accepted) {
       if (file.size > MAX_BYTES) { setError(`${file.name} supera 5 MB`); continue; }
       const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
       const path = `${productId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -51,10 +58,10 @@ export function ImageUploader({ productId, initial }: { productId: string; initi
 
   return (
     <div className="adm-images">
-      <label className={`adm-dropzone ${busy ? "busy" : ""}`}>
-        <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden disabled={busy} onChange={(e) => upload(e.target.files)} />
-        <span>{busy ? "Subiendo…" : "Subir imágenes"}</span>
-        <small>JPG, PNG, WebP o AVIF · máx. 5 MB</small>
+      <label className={`adm-dropzone ${busy ? "busy" : ""} ${full ? "full" : ""}`}>
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden disabled={busy || full} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
+        <span>{busy ? "Subiendo…" : full ? "Límite alcanzado" : `Subir imágenes (${images.length}/${MAX_IMAGES})`}</span>
+        <small>{full ? `Elimina una imagen para subir otra · máximo ${MAX_IMAGES}` : `JPG, PNG, WebP o AVIF · máx. 5 MB · hasta ${MAX_IMAGES} por producto`}</small>
       </label>
       {error && <p className="fld-err">{error}</p>}
       {images.length > 0 && (
