@@ -290,6 +290,25 @@ export async function updateOrderStatus(id: string, status: string) {
   return { ok: true };
 }
 
+export async function deleteOrder(id: string, restock: boolean): Promise<ActionState> {
+  await requireAdmin();
+  const supabase = await createClient();
+  if (restock) {
+    const { data: items, error } = await supabase.from("order_items").select("product_id, qty").eq("order_id", id);
+    if (error) return fail(error.message);
+    for (const it of items ?? []) {
+      if (!it.product_id) continue;
+      const { data: product } = await supabase.from("products").select("stock").eq("id", it.product_id).maybeSingle();
+      if (product) await supabase.from("products").update({ stock: product.stock + it.qty }).eq("id", it.product_id);
+    }
+  }
+  const { error, count } = await supabase.from("orders").delete({ count: "exact" }).eq("id", id);
+  if (error) return fail(error.message);
+  if (!count) return fail("No se encontró el pedido o no tienes permisos para borrarlo.");
+  revalidateStore();
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------- settings
 const settingsSchema = z.object({
   store_name: z.string().trim().min(1).max(60),

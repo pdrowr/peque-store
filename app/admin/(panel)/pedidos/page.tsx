@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OrderDeleteButton } from "@/components/admin/OrderDeleteButton";
 import { USD, formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_STATUSES, type OrderRow } from "@/lib/types";
@@ -28,7 +29,7 @@ export default async function OrdersPage({ searchParams }: Props) {
       <section className="adm-panel">
         {orders.length === 0 ? <p className="adm-muted">No hay pedidos.</p> : (
           <table className="adm-table">
-            <thead><tr><th>#</th><th>Cliente</th><th>Contacto</th><th>Total</th><th>Estado</th><th>Fecha</th></tr></thead>
+            <thead><tr><th>#</th><th>Cliente</th><th>Contacto</th><th>Total</th><th>Estado</th><th>Fecha</th><th></th></tr></thead>
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id}>
@@ -38,6 +39,7 @@ export default async function OrdersPage({ searchParams }: Props) {
                   <td>{USD(o.total)}</td>
                   <td><span className={`adm-status ${o.status}`}>{o.status}</span></td>
                   <td className="adm-muted">{formatDate(o.created_at)}</td>
+                  <td><OrderDeleteButton id={o.id} number={o.number} status={o.status} compact /></td>
                 </tr>
               ))}
             </tbody>

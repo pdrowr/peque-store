@@ -466,3 +466,6 @@ h1,h2,h3,h4,p{margin:0;}
 .adm-radio .adm-input{height:38px;min-width:160px;}
 .adm-dropzone.full{cursor:not-allowed;opacity:.7;border-style:solid;}
 .adm-dropzone.full:hover{border-color:var(--line);background:transparent;}
+
+.adm-delete-box.compact{padding:6px 0;gap:8px;font-size:13px;}
+.adm-delete-box.compact .adm-check{font-size:12.5px;}

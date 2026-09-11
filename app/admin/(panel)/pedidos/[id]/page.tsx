@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { OrderDeleteButton } from "@/components/admin/OrderDeleteButton";
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
 import { USD, formatDate } from "@/lib/format";
 import { toOrder, toSettings } from "@/lib/mappers";
@@ -70,6 +71,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             </dl>
             {customerWa && <a className="btn-primary wa" href={customerWa} target="_blank" rel="noopener noreferrer">Escribir al cliente</a>}
             <a className="adm-link-btn" href={resumeWa} target="_blank" rel="noopener noreferrer">Ver resumen que recibió la tienda</a>
+          </section>
+          <section className="adm-panel danger">
+            <h2>Eliminar</h2>
+            <p className="adm-muted">Borra el pedido y sus líneas. Opcionalmente devuelve las unidades al stock.</p>
+            <OrderDeleteButton id={order.id} number={order.number} status={order.status} afterDelete="list" />
           </section>
           <Link href="/admin/pedidos" className="adm-back">← Todos los pedidos</Link>
         </aside>
