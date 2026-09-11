@@ -10,8 +10,11 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "LA MORE · Tienda",
-  description: "Tienda de moda LA MORE: catálogo, carrito y pedidos por WhatsApp.",
+  title: "Peque Shop · Tienda",
+  description: "Tienda de moda Peque Shop: catálogo, carrito y pedidos por WhatsApp.",
+  keywords: ["Peque Shop", "tienda de moda", "ropa", "zapatillas", "accesorios", "pedidos por WhatsApp"],
+  applicationName: "Peque Shop",
+  openGraph: { siteName: "Peque Shop", title: "Peque Shop · Tienda", description: "Tienda de moda Peque Shop: catálogo, carrito y pedidos por WhatsApp.", locale: "es_CL", type: "website" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

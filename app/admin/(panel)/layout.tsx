@@ -3,7 +3,7 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { requireAdmin } from "@/lib/admin";
 import { hasSupabase } from "@/lib/supabase/env";
 
-export const metadata = { title: "LA MORE · Admin" };
+export const metadata = { title: "Peque Shop · Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

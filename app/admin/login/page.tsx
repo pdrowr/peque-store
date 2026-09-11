@@ -4,7 +4,7 @@ import { LoginForm } from "@/components/admin/LoginForm";
 import { getAdminUser } from "@/lib/admin";
 import { hasSupabase } from "@/lib/supabase/env";
 
-export const metadata = { title: "Acceso · LA MORE Admin" };
+export const metadata = { title: "Acceso · Peque Shop Admin" };
 
 type Props = { searchParams: Promise<{ error?: string; next?: string }> };
 
