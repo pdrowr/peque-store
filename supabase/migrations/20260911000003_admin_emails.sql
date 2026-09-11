@@ -1,6 +1,6 @@
 -- Emails listed in settings.admin_emails become admins automatically on first sign-in,
 -- so the first administrator does not need a manual UPDATE on profiles.
-insert into public.settings (key, value) values ('admin_emails', 'pdrowr@gmail.com')
+insert into public.settings (key, value) values ('admin_emails', 'pdrowr@gmail.com,shildenys@gmail.com')
 on conflict (key) do update set value = excluded.value;
 
 create or replace function public.handle_new_user()
