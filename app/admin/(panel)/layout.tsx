@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { requireAdmin } from "@/lib/admin";
 import { hasSupabase } from "@/lib/supabase/env";
@@ -11,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     return (
       <div className="adm-login">
         <div className="adm-login-card">
-          <Link href="/" className="logo">LA<span className="dot"></span>MORE</Link>
+          <Link href="/" className="logo"><Logo size={56} /></Link>
           <h1>Panel de administración</h1>
           <div className="adm-alert">
             Supabase no está configurado. Copia <code>.env.example</code> a <code>.env.local</code>, completa las variables y reinicia el servidor.

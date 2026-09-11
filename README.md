@@ -1,4 +1,4 @@
-# LA MORE · Tienda
+# Peque Shop · Tienda
 
 Storefront de moda **LA MORE** con catálogo, página de producto, carrito, checkout por WhatsApp y panel de administración. Next.js 15 + Supabase, desplegable gratis en Vercel.
 

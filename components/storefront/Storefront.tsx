@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { Logo } from "@/components/Logo";
 import type { PlaceOrderResult } from "@/app/checkout/actions";
 import { CLP } from "@/lib/format";
 import { iconPath } from "@/lib/icons";
@@ -156,7 +157,7 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
     <div className="app-bg">
       <header className="topbar">
         <div className="topbar-in">
-          <div className="logo" onClick={goHome}>LA<span className="dot"></span>MORE</div>
+          <div className="logo" onClick={goHome} role="link" aria-label="Inicio"><Logo size={44} /></div>
           <button className="topsearch" onClick={() => setSearchOpen(true)}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B5868" strokeWidth="1.8"><circle cx="11" cy="11" r="7" /><path d="m20 20-3-3" /></svg>
             <span>Busca prendas, marcas e inspiración…</span>

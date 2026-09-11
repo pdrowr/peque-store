@@ -50,7 +50,7 @@ export const SEED_PROMOS: Promo[] = [
 ];
 
 export const SEED_SETTINGS: Settings = {
-  storeName: "LA MORE",
+  storeName: "Peque Shop",
   whatsappNumber: "56912345678",
   shippingCost: 3990,
   freeShippingFrom: 40000,

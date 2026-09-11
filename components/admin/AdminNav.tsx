@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Logo } from "@/components/Logo";
 
 const ITEMS = [
   { href: "/admin", label: "Resumen", icon: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" },
@@ -17,7 +18,7 @@ export function AdminNav({ email }: { email: string }) {
   const isOn = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
   return (
     <aside className="adm-side">
-      <Link href="/" className="logo">LA<span className="dot"></span>MORE</Link>
+      <Link href="/" className="logo"><Logo size={46} /></Link>
       <span className="adm-tag">Admin</span>
       <nav className="explore-nav">
         {ITEMS.map((it) => (

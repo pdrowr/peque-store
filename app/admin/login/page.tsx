@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Logo } from "@/components/Logo";
 import { LoginForm } from "@/components/admin/LoginForm";
 import { getAdminUser } from "@/lib/admin";
 import { hasSupabase } from "@/lib/supabase/env";
@@ -17,7 +18,7 @@ export default async function LoginPage({ searchParams }: Props) {
   return (
     <div className="adm-login">
       <div className="adm-login-card">
-        <Link href="/" className="logo">LA<span className="dot"></span>MORE</Link>
+        <Link href="/" className="logo"><Logo size={56} /></Link>
         <h1>Panel de administración</h1>
         {!configured ? (
           <div className="adm-alert">

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: "Tienda de moda Peque Shop: catálogo, carrito y pedidos por WhatsApp.",
   keywords: ["Peque Shop", "tienda de moda", "ropa", "zapatillas", "accesorios", "pedidos por WhatsApp"],
   applicationName: "Peque Shop",
-  openGraph: { siteName: "Peque Shop", title: "Peque Shop · Tienda", description: "Tienda de moda Peque Shop: catálogo, carrito y pedidos por WhatsApp.", locale: "es_CL", type: "website" },
+  openGraph: { siteName: "Peque Shop", title: "Peque Shop · Tienda", description: "Tienda de moda Peque Shop: catálogo, carrito y pedidos por WhatsApp.", locale: "es_CL", type: "website", images: [{ url: "/logo-peque-shop.png", width: 1200, height: 1600, alt: "Peque Shop" }] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
