@@ -4,9 +4,9 @@ type WaItem = { name: string; color: string; size: string; qty: number; unitPric
 type WaOrder = {
   number: number;
   customerName: string;
-  phone: string;
-  address: string;
-  city: string;
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
   note?: string | null;
   items: WaItem[];
   subtotal: number;
@@ -27,9 +27,9 @@ export function buildWhatsappUrl(storeNumber: string, storeName: string, order: 
     `*Total: ${CLP(order.total)}*`,
     "",
     `Nombre: ${order.customerName}`,
-    `Teléfono: ${order.phone}`,
-    `Dirección: ${order.address}, ${order.city}`,
   ];
+  if (order.phone) lines.push(`Teléfono: ${order.phone}`);
+  if (order.address) lines.push(`Dirección: ${order.address}${order.city ? `, ${order.city}` : ""}`);
   if (order.note) lines.push(`Nota: ${order.note}`);
   const digits = storeNumber.replace(/\D/g, "");
   return `https://wa.me/${digits}?text=${encodeURIComponent(lines.join("\n"))}`;

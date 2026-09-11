@@ -33,7 +33,8 @@ y completa `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABA
    update public.settings set value = 'uno@correo.cl,otro@correo.cl' where key = 'admin_emails';
    ```
    Si el usuario ya existía, además: `update public.profiles set role = 'admin' where email = 'otro@correo.cl';`
-6. Entra a `/admin/login`, pide el enlace mágico con tu correo y ábrelo.
+6. Ejecuta `supabase/migrations/20260911000005_optional_customer_fields.sql`.
+7. Entra a `/admin/login`, pide el enlace mágico con tu correo y ábrelo.
 
 ## Desplegar en Vercel
 
@@ -77,7 +78,7 @@ middleware.ts              protege /admin
 
 ## Cómo funciona el pedido
 
-1. El cliente completa nombre, correo, teléfono y dirección.
+1. El cliente escribe su nombre y, si quiere, una nota. Teléfono y dirección se coordinan por WhatsApp.
 2. `placeOrder` llama a la función Postgres `place_order`, que toma los precios desde la base, valida y descuenta stock, y guarda `orders` + `order_items` en una sola transacción.
 3. Se abre WhatsApp al número configurado en *Ajustes* con el resumen del pedido. El pago se coordina por ese chat.
 4. En `/admin/pedidos` se cambia el estado (pendiente → pagado → enviado → entregado).

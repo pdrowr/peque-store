@@ -18,7 +18,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (!data) notFound();
   const order = toOrder(data as OrderRow);
   const settings = toSettings(settingsRows ?? [], SEED_SETTINGS);
-  const customerWa = `https://wa.me/${order.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hola ${order.customerName}, te escribimos de ${settings.storeName} por tu pedido #${order.number}.`)}`;
+  const customerWa = order.phone
+    ? `https://wa.me/${order.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hola ${order.customerName}, te escribimos de ${settings.storeName} por tu pedido #${order.number}.`)}`
+    : null;
   const resumeWa = buildWhatsappUrl(settings.whatsappNumber, settings.storeName, {
     number: order.number, customerName: order.customerName, phone: order.phone, address: order.address, city: order.city, note: order.note,
     items: order.items.map((i) => ({ name: i.name, color: i.color, size: i.size, qty: i.qty, unitPrice: i.unitPrice })),
@@ -59,13 +61,14 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <h2>Cliente</h2>
             <dl className="adm-dl">
               <dt>Nombre</dt><dd>{order.customerName}</dd>
-              <dt>Correo</dt><dd><a href={`mailto:${order.email}`}>{order.email}</a></dd>
-              <dt>Teléfono</dt><dd>{order.phone}</dd>
-              <dt>Dirección</dt><dd>{order.address}, {order.city}</dd>
+              {order.email && <><dt>Correo</dt><dd><a href={`mailto:${order.email}`}>{order.email}</a></dd></>}
+              {order.phone && <><dt>Teléfono</dt><dd>{order.phone}</dd></>}
+              {order.address && <><dt>Dirección</dt><dd>{order.address}{order.city ? `, ${order.city}` : ""}</dd></>}
               {order.note && <><dt>Nota</dt><dd>{order.note}</dd></>}
+              {!order.phone && !order.email && <><dt>Contacto</dt><dd className="adm-muted">Llega por WhatsApp al confirmar</dd></>}
               <dt>Fecha</dt><dd>{formatDate(order.createdAt)}</dd>
             </dl>
-            <a className="btn-primary wa" href={customerWa} target="_blank" rel="noopener noreferrer">Escribir al cliente</a>
+            {customerWa && <a className="btn-primary wa" href={customerWa} target="_blank" rel="noopener noreferrer">Escribir al cliente</a>}
             <a className="adm-link-btn" href={resumeWa} target="_blank" rel="noopener noreferrer">Ver resumen que recibió la tienda</a>
           </section>
           <Link href="/admin/pedidos" className="adm-back">← Todos los pedidos</Link>

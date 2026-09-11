@@ -33,8 +33,8 @@ export default async function OrdersPage({ searchParams }: Props) {
               {orders.map((o) => (
                 <tr key={o.id}>
                   <td><Link href={`/admin/pedidos/${o.id}`} className="adm-strong">#{o.number}</Link></td>
-                  <td>{o.customer_name}<br /><small className="adm-muted">{o.city}</small></td>
-                  <td><small>{o.email}<br />{o.phone}</small></td>
+                  <td>{o.customer_name}{o.note && <><br /><small className="adm-muted">{o.note}</small></>}</td>
+                  <td><small>{o.phone || o.email || <span className="adm-muted">Por WhatsApp</span>}</small></td>
                   <td>{CLP(o.total)}</td>
                   <td><span className={`adm-status ${o.status}`}>{o.status}</span></td>
                   <td className="adm-muted">{formatDate(o.created_at)}</td>

@@ -10,10 +10,6 @@ import { buildWhatsappUrl } from "@/lib/whatsapp";
 const schema = z.object({
   customer: z.object({
     name: z.string().trim().min(2).max(120),
-    email: z.string().trim().email().max(160),
-    phone: z.string().trim().min(8).max(30),
-    addr: z.string().trim().min(3).max(200),
-    city: z.string().trim().min(2).max(80),
     note: z.string().trim().max(500).optional().default(""),
   }),
   items: z.array(z.object({
@@ -52,10 +48,6 @@ export async function placeOrder(raw: PlaceOrderInput): Promise<PlaceOrderResult
   const { data, error } = await supabase.rpc("place_order", {
     p_customer: {
       name: customer.name,
-      email: customer.email,
-      phone: customer.phone,
-      address: customer.addr,
-      city: customer.city,
       note: customer.note || null,
     },
     p_items: items.map((it) => ({ product_id: it.productId, color: it.color, size: it.size, qty: it.qty })),
@@ -76,9 +68,6 @@ export async function placeOrder(raw: PlaceOrderInput): Promise<PlaceOrderResult
   const whatsappUrl = buildWhatsappUrl(settings.whatsappNumber, settings.storeName, {
     number: placed.order_number,
     customerName: customer.name,
-    phone: customer.phone,
-    address: customer.addr,
-    city: customer.city,
     note: customer.note,
     items: placed.items.map((i) => ({ name: i.name, color: i.color, size: i.size, qty: i.qty, unitPrice: i.unit_price })),
     subtotal: placed.subtotal,
