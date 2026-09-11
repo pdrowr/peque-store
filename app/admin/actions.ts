@@ -105,15 +105,21 @@ export async function duplicateProduct(id: string) {
   redirect(`/admin/productos/${data.id}`);
 }
 
-export async function deleteProduct(id: string) {
+async function removeProductImages(supabase: Awaited<ReturnType<typeof createClient>>, productIds: string[]) {
+  if (productIds.length === 0) return;
+  const { data: images } = await supabase.from("product_images").select("storage_path").in("product_id", productIds);
+  if (images && images.length) await supabase.storage.from("products").remove(images.map((i) => i.storage_path));
+}
+
+export async function deleteProduct(id: string): Promise<ActionState> {
   await requireAdmin();
   const supabase = await createClient();
-  const { data: images } = await supabase.from("product_images").select("storage_path").eq("product_id", id);
-  if (images && images.length) await supabase.storage.from("products").remove(images.map((i) => i.storage_path));
-  const { error } = await supabase.from("products").delete().eq("id", id);
-  if (error) return fail(error.code === "23503" ? "El producto tiene pedidos asociados. Desactívalo en vez de borrarlo." : error.message);
+  await removeProductImages(supabase, [id]);
+  const { error, count } = await supabase.from("products").delete({ count: "exact" }).eq("id", id);
+  if (error) return fail(error.message);
+  if (!count) return fail("No se encontró el producto o no tienes permisos para borrarlo.");
   revalidateStore();
-  redirect("/admin/productos");
+  return { ok: true };
 }
 
 export async function registerProductImage(productId: string, storagePath: string) {
@@ -191,13 +197,31 @@ export async function moveCategory(id: string, direction: -1 | 1) {
   return { ok: true };
 }
 
-export async function deleteCategory(id: string) {
+export type DeleteCategoryOptions = { moveTo?: string | null; deleteProducts?: boolean };
+
+export async function deleteCategory(id: string, options: DeleteCategoryOptions = {}): Promise<ActionState> {
   await requireAdmin();
   const supabase = await createClient();
-  const { count } = await supabase.from("products").select("id", { count: "exact", head: true }).eq("category_id", id);
-  if (count && count > 0) return fail(`La categoría tiene ${count} producto(s). Muévelos antes de borrarla.`);
-  const { error } = await supabase.from("categories").delete().eq("id", id);
+  const { data: products, error: listError } = await supabase.from("products").select("id").eq("category_id", id);
+  if (listError) return fail(listError.message);
+  const productIds = (products ?? []).map((p) => p.id);
+
+  if (productIds.length > 0) {
+    if (options.deleteProducts) {
+      await removeProductImages(supabase, productIds);
+      const { error } = await supabase.from("products").delete().eq("category_id", id);
+      if (error) return fail(error.message);
+    } else if (options.moveTo && options.moveTo !== id) {
+      const { error } = await supabase.from("products").update({ category_id: options.moveTo }).eq("category_id", id);
+      if (error) return fail(error.message);
+    } else {
+      return fail(`La categoría tiene ${productIds.length} producto(s). Elige a dónde moverlos o bórralos también.`);
+    }
+  }
+
+  const { error, count } = await supabase.from("categories").delete({ count: "exact" }).eq("id", id);
   if (error) return fail(error.message);
+  if (!count) return fail("No se encontró la categoría o no tienes permisos para borrarla.");
   revalidateStore();
   return { ok: true };
 }

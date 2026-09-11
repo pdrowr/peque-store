@@ -454,3 +454,8 @@ h1,h2,h3,h4,p{margin:0;}
   .form-grid.three,.form-grid{grid-template-columns:1fr;}
   .adm-table{display:block;overflow-x:auto;}
 }
+.btn-mini.danger-solid{background:#B3213D;color:#fff;}
+.adm-delete-box{display:flex;flex-direction:column;gap:10px;padding:14px 0 10px;}
+.adm-radio{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:500;flex-wrap:wrap;}
+.adm-radio input{accent-color:var(--accent);width:16px;height:16px;}
+.adm-radio .adm-input{height:38px;min-width:160px;}

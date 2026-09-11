@@ -60,7 +60,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                   <td>{CLP(p.price)}{p.was && <><br /><small className="adm-muted" style={{ textDecoration: "line-through" }}>{CLP(p.was)}</small></>}</td>
                   <td><span className={`adm-stock ${p.stock === 0 ? "out" : p.stock <= 5 ? "low" : ""}`}>{p.stock}</span></td>
                   <td><span className={`adm-status ${p.active ? "activo" : "inactivo"}`}>{p.active ? "Activo" : "Inactivo"}</span></td>
-                  <td><ProductRowActions id={p.id} active={p.active} /></td>
+                  <td><ProductRowActions id={p.id} name={p.name} active={p.active} /></td>
                 </tr>
               ))}
             </tbody>

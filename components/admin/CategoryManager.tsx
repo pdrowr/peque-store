@@ -39,8 +39,61 @@ function CategoryForm({ category, onDone }: { category?: CategoryRow; onDone?: (
   );
 }
 
+type DeleteConfirmProps = {
+  category: CategoryRow;
+  count: number;
+  others: CategoryRow[];
+  onCancel: () => void;
+};
+
+function DeleteConfirm({ category, count, others, onCancel }: DeleteConfirmProps) {
+  const [mode, setMode] = useState<"move" | "delete">(others.length > 0 ? "move" : "delete");
+  const [moveTo, setMoveTo] = useState(others[0]?.id ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const confirm = () =>
+    start(async () => {
+      setError(null);
+      const res = await deleteCategory(category.id, count > 0 ? (mode === "move" ? { moveTo } : { deleteProducts: true }) : {});
+      if (!res.ok) setError(res.error ?? "No se pudo eliminar");
+    });
+
+  return (
+    <div className="adm-delete-box">
+      <p className="adm-strong">Eliminar «{category.label}»</p>
+      {count > 0 ? (
+        <>
+          <p className="adm-muted">Tiene {count} producto(s). ¿Qué hacemos con ellos?</p>
+          {others.length > 0 && (
+            <label className="adm-radio">
+              <input type="radio" name={`del-${category.id}`} checked={mode === "move"} onChange={() => setMode("move")} />
+              <span>Moverlos a</span>
+              <select className="adm-input" value={moveTo} disabled={mode !== "move"} onChange={(e) => setMoveTo(e.target.value)}>
+                {others.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="adm-radio">
+            <input type="radio" name={`del-${category.id}`} checked={mode === "delete"} onChange={() => setMode("delete")} />
+            <span>Eliminar también los {count} producto(s) y sus imágenes</span>
+          </label>
+        </>
+      ) : (
+        <p className="adm-muted">No tiene productos. Esta acción no se puede deshacer.</p>
+      )}
+      {error && <p className="fld-err">{error}</p>}
+      <div className="adm-row-actions">
+        <button type="button" className="btn-primary danger" disabled={pending} onClick={confirm}>{pending ? "Eliminando…" : "Sí, eliminar"}</button>
+        <button type="button" className="btn-ghost" disabled={pending} onClick={onCancel}>Cancelar</button>
+      </div>
+    </div>
+  );
+}
+
 export function CategoryManager({ categories, usage }: { categories: CategoryRow[]; usage: Record<string, number> }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -52,11 +105,14 @@ export function CategoryManager({ categories, usage }: { categories: CategoryRow
     <>
       {error && <div className="adm-alert">{error}</div>}
       <section className="adm-panel">
+        {categories.length === 0 && <p className="adm-muted">No hay categorías. Crea la primera para que la tienda muestre productos.</p>}
         <ul className="adm-cat-list">
           {categories.map((c, i) => (
             <li key={c.id} className={c.active ? "" : "adm-row-off"}>
               {editing === c.id ? (
                 <CategoryForm category={c} onDone={() => setEditing(null)} />
+              ) : deleting === c.id ? (
+                <DeleteConfirm category={c} count={usage[c.id] ?? 0} others={categories.filter((o) => o.id !== c.id)} onCancel={() => setDeleting(null)} />
               ) : (
                 <div className="adm-cat-row">
                   <span className="exp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round"><path d={iconPath(c.icon_kind)} /></svg></span>
@@ -68,7 +124,7 @@ export function CategoryManager({ categories, usage }: { categories: CategoryRow
                     <button className="btn-mini ghost" disabled={pending || i === 0} onClick={() => run(() => moveCategory(c.id, -1))} aria-label="Subir">↑</button>
                     <button className="btn-mini ghost" disabled={pending || i === categories.length - 1} onClick={() => run(() => moveCategory(c.id, 1))} aria-label="Bajar">↓</button>
                     <button className="btn-mini ghost" onClick={() => setEditing(c.id)}>Editar</button>
-                    <button className="btn-mini ghost danger" disabled={pending || (usage[c.id] ?? 0) > 0} title={(usage[c.id] ?? 0) > 0 ? "Tiene productos" : "Eliminar"} onClick={() => run(() => deleteCategory(c.id))}>Eliminar</button>
+                    <button className="btn-mini ghost danger" disabled={pending} onClick={() => setDeleting(c.id)}>Eliminar</button>
                   </div>
                 </div>
               )}

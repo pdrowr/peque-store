@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useState, useTransition } from "react";
 import { deleteProduct, saveProduct, type ActionState } from "@/app/admin/actions";
 import { ICON_KINDS, iconPath } from "@/lib/icons";
 import type { ProductRow } from "@/lib/types";
@@ -20,6 +21,18 @@ export function ProductForm({ categories, product, images = [] }: Props) {
   const [tone, setTone] = useState(product?.tone ?? TONES[0]);
   const [kind, setKind] = useState(product?.icon_kind ?? "tshirt");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, startDelete] = useTransition();
+  const router = useRouter();
+  const remove = () => {
+    if (!product) return;
+    startDelete(async () => {
+      const res = await deleteProduct(product.id);
+      if (!res.ok) { setDeleteError(res.error ?? "No se pudo eliminar"); return; }
+      router.push("/admin/productos");
+      router.refresh();
+    });
+  };
 
   return (
     <div className="adm-two form">
@@ -103,15 +116,16 @@ export function ProductForm({ categories, product, images = [] }: Props) {
         {product && (
           <section className="adm-panel danger">
             <h2>Eliminar</h2>
-            <p className="adm-muted">Si el producto tiene pedidos no se puede borrar. Desactívalo en su lugar.</p>
+            <p className="adm-muted">Se borran también sus imágenes. Los pedidos que lo incluyan conservan el nombre y precio.</p>
             {!confirmDelete ? (
               <button type="button" className="btn-ghost danger" onClick={() => setConfirmDelete(true)}>Eliminar producto</button>
             ) : (
               <div className="adm-row-actions">
-                <button type="button" className="btn-primary danger" onClick={() => deleteProduct(product.id)}>Sí, eliminar</button>
+                <button type="button" className="btn-primary danger" disabled={deleting} onClick={remove}>{deleting ? "Eliminando…" : "Sí, eliminar"}</button>
                 <button type="button" className="btn-ghost" onClick={() => setConfirmDelete(false)}>Cancelar</button>
               </div>
             )}
+            {deleteError && <p className="fld-err">{deleteError}</p>}
           </section>
         )}
       </aside>
