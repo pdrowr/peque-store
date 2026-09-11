@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LA MORE · Tienda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --accent:#FF4D8D; --accent-soft:#FFE2EC;
+  --ink:#1E1C28; --ink-2:#5B5868; --line:#ECEAF1;
+  --paper:#fff; --canvas:#F6F5F9;
+  --font:"Poppins", system-ui, sans-serif;
+  --r-card:22px; --r-pill:100px;
+  --shadow:0 6px 24px rgba(30,28,40,.06); --shadow-lg:0 18px 50px rgba(30,28,40,.14);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:var(--font);color:var(--ink);background:var(--canvas);-webkit-font-smoothing:antialiased;}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+input{font-family:inherit;}
+h1,h2,h3,h4,p{margin:0;}
+::selection{background:var(--accent-soft);}
+
+/* ---------- buttons ---------- */
+.btn-primary{background:var(--ink);color:#fff;border-radius:var(--r-pill);padding:12px 22px;font-weight:600;font-size:14px;transition:.16s;display:inline-flex;align-items:center;justify-content:center;gap:8px;}
+.btn-primary:hover{transform:translateY(-1px);background:#000;}
+.btn-primary.big{padding:15px 26px;font-size:15px;width:100%;}
+.btn-primary.ok{background:var(--accent);}
+.btn-ghost{background:var(--canvas);color:var(--ink);border-radius:var(--r-pill);padding:15px 24px;font-weight:600;font-size:15px;transition:.16s;}
+.btn-ghost:hover{background:var(--line);}
+.btn-mini{background:var(--ink);color:#fff;border-radius:var(--r-pill);padding:8px 16px;font-size:13px;font-weight:600;white-space:nowrap;}
+.icon-btn{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink);transition:.14s;}
+.icon-btn:hover{background:var(--canvas);}
+
+/* ---------- header ---------- */
+.app-bg{min-height:100vh;background:var(--canvas);}
+.topbar{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:1px solid var(--line);}
+.topbar-in{max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:28px;padding:16px 28px;}
+.logo{display:flex;align-items:center;gap:2px;font-weight:800;font-size:22px;letter-spacing:.14em;flex:0 0 auto;cursor:pointer;}
+.logo .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);margin:0 1px 0 3px;align-self:flex-start;margin-top:4px;}
+.topsearch{flex:1;display:flex;align-items:center;gap:10px;background:var(--canvas);border-radius:var(--r-pill);padding:11px 18px;color:var(--ink-2);max-width:520px;transition:.16s;cursor:text;}
+.topsearch:hover{background:var(--line);}
+.topsearch span{font-size:14px;}
+.top-actions{display:flex;align-items:center;gap:10px;margin-left:auto;flex:0 0 auto;}
+.cart-btn{display:flex;align-items:center;gap:9px;border-radius:var(--r-pill);padding:9px 16px;font-weight:600;font-size:14px;transition:.14s;position:relative;}
+.cart-btn:hover{background:var(--canvas);}
+.cart-btn .cart-count{background:var(--accent);color:#fff;border-radius:50%;min-width:20px;height:20px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;font-weight:700;}
+.user-chip{display:flex;align-items:center;gap:9px;border-radius:var(--r-pill);padding:6px 14px 6px 6px;transition:.14s;}
+.user-chip:hover{background:var(--canvas);}
+.user-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#FFB199);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;}
+.user-chip .greet{font-size:13px;line-height:1.2;}
+.user-chip .greet b{display:block;font-weight:600;}
+.user-chip .greet small{color:var(--ink-2);font-size:11px;}
+.admin-link{font-size:13px;font-weight:600;color:var(--ink-2);border:1px solid var(--line);border-radius:var(--r-pill);padding:8px 14px;display:inline-flex;align-items:center;gap:6px;transition:.14s;}
+.admin-link:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ---------- shell ---------- */
+.shell{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:210px 1fr;gap:30px;padding:28px;align-items:start;}
+.explore{position:sticky;top:96px;}
+.explore h2{font-size:20px;font-weight:700;margin-bottom:18px;}
+.explore-nav{display:flex;flex-direction:column;gap:2px;}
+.exp-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;font-size:14px;font-weight:500;color:var(--ink-2);transition:.14s;text-align:left;width:100%;}
+.exp-item:hover{background:var(--paper);color:var(--ink);}
+.exp-item.on{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:var(--shadow);}
+.exp-ico{width:30px;height:30px;border-radius:9px;background:var(--canvas);display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
+.exp-item.on .exp-ico{background:var(--accent-soft);}
+.exp-ico svg{width:18px;height:18px;}
+.help-center{display:flex;align-items:center;gap:12px;margin-top:28px;padding:10px 12px;color:var(--ink-2);font-size:14px;font-weight:500;}
+.help-center .hc-dot{width:30px;height:30px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;}
+
+/* ---------- catalog head ---------- */
+.cat-head{display:flex;align-items:center;gap:18px;margin-bottom:22px;flex-wrap:wrap;}
+.cat-title{display:flex;align-items:center;gap:10px;font-size:26px;font-weight:700;}
+.cat-title .bolt{width:30px;height:30px;border-radius:9px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;}
+.cat-title .bolt svg{width:18px;height:18px;}
+.cat-tools{display:flex;align-items:center;gap:10px;margin-left:auto;}
+.seg{display:flex;background:var(--paper);border-radius:var(--r-pill);padding:4px;box-shadow:var(--shadow);}
+.seg button{display:flex;align-items:center;gap:7px;padding:8px 16px;border-radius:var(--r-pill);font-size:13px;font-weight:600;color:var(--ink-2);transition:.14s;}
+.seg button.on{background:var(--ink);color:#fff;}
+.seg button .seg-ico{width:16px;height:16px;}
+.tool-pill{display:flex;align-items:center;gap:8px;background:var(--paper);border-radius:var(--r-pill);padding:10px 16px;font-size:13px;font-weight:600;box-shadow:var(--shadow);transition:.14s;}
+.tool-pill:hover{transform:translateY(-1px);}
+.tool-pill.dark{background:var(--ink);color:#fff;}
+.tool-pill .badge{background:var(--accent);color:#fff;border-radius:50%;width:20px;height:20px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;}
+.sort-menu{position:relative;}
+.sort-pop{position:absolute;top:46px;right:0;background:var(--paper);border-radius:16px;box-shadow:var(--shadow-lg);padding:8px;min-width:200px;z-index:20;}
+.sort-pop button{display:block;width:100%;text-align:left;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:500;color:var(--ink-2);}
+.sort-pop button:hover{background:var(--canvas);color:var(--ink);}
+.sort-pop button.on{color:var(--accent);font-weight:600;}
+.filter-pop{padding:14px;min-width:220px;}
+.fp-row{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600;padding:4px 6px 12px;}
+.fp-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);padding:8px 6px 6px;border-top:1px solid var(--line);}
+.fp-clear{margin-top:6px;border-top:1px solid var(--line);padding-top:12px !important;color:var(--accent) !important;font-weight:600 !important;}
+.sf-toggle{position:relative;display:inline-block;width:40px;height:22px;cursor:pointer;flex:0 0 auto;}
+.sf-toggle input{opacity:0;width:0;height:0;}
+.sf-toggle span{position:absolute;inset:0;background:var(--line);border-radius:100px;transition:.18s;}
+.sf-toggle span::before{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.18s;}
+.sf-toggle input:checked + span{background:var(--accent);}
+.sf-toggle input:checked + span::before{transform:translateX(18px);}
+
+/* ---------- grid ---------- */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;grid-auto-flow:dense;}
+.grid.list{grid-template-columns:1fr;}
+.result-count{font-size:13px;color:var(--ink-2);margin:-8px 0 16px;}
+
+/* ---------- product card ---------- */
+.pcard{background:var(--paper);border-radius:var(--r-card);overflow:hidden;cursor:pointer;transition:.18s;display:flex;flex-direction:column;box-shadow:var(--shadow);}
+.pcard:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);}
+.pcard-media{position:relative;aspect-ratio:1/1.08;}
+.pimg{width:100%;height:100%;display:flex;align-items:center;justify-content:center;}
+.pbadge{position:absolute;top:12px;left:12px;border-radius:var(--r-pill);padding:5px 11px;font-size:11px;font-weight:700;}
+.pbadge.sale{background:var(--accent);color:#fff;}
+.pbadge.new{background:var(--ink);color:#fff;}
+.heart{position:absolute;top:11px;right:11px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);transition:.14s;box-shadow:0 2px 8px rgba(30,28,40,.1);}
+.heart:hover{transform:scale(1.08);}
+.heart.big{position:static;width:52px;height:52px;flex:0 0 auto;border:1px solid var(--line);background:var(--paper);box-shadow:none;}
+.pcard-body{padding:15px 16px 17px;display:flex;flex-direction:column;gap:5px;flex:1;}
+.pcard-brand{font-size:11px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em;}
+.pcard-name{font-size:14.5px;font-weight:600;line-height:1.3;}
+.pcard-meta{display:flex;align-items:center;gap:6px;}
+.stars{display:inline-flex;gap:1px;}
+.pcard-reviews{font-size:11px;color:var(--ink-2);}
+.pcard-foot{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:8px;}
+.pcard-price{display:flex;align-items:baseline;gap:8px;}
+.pcard-price .now{font-size:16px;font-weight:700;}
+.pcard-price .was{font-size:12px;color:var(--ink-2);text-decoration:line-through;}
+.pcard-desc{display:none;}
+/* list layout */
+.pcard.list{flex-direction:row;align-items:stretch;}
+.pcard.list .pcard-media{flex:0 0 200px;aspect-ratio:auto;}
+.pcard.list .pcard-body{padding:20px 24px;gap:8px;}
+.pcard.list .pcard-name{font-size:18px;}
+.pcard.list .pcard-desc{display:block;font-size:13px;color:var(--ink-2);line-height:1.5;}
+.pcard.list .pcard-foot{padding-top:4px;}
+
+/* ---------- promo banners ---------- */
+.promo{grid-column:span 2;border-radius:var(--r-card);padding:26px 28px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;min-height:200px;box-shadow:var(--shadow);}
+.promo.tall{grid-row:span 1;}
+.promo-text{position:relative;z-index:2;max-width:70%;}
+.promo-text h3{font-size:24px;font-weight:800;line-height:1.12;letter-spacing:-.01em;}
+.promo-text p{font-size:14px;font-weight:500;margin-top:8px;opacity:.85;}
+.promo-bolts{position:absolute;inset:0;z-index:1;}
+.promo-bolts svg{position:absolute;}
+.promo-art{position:absolute;right:-6px;bottom:-14px;width:150px;height:150px;z-index:1;opacity:.85;}
+.promo-art svg{width:100%;height:100%;}
+.grid.list .promo{grid-column:1;}
+
+/* ---------- PDP ---------- */
+.back-link{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--ink-2);margin-bottom:20px;transition:.14s;}
+.back-link:hover{color:var(--ink);}
+.pdp-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:start;}
+.pdp-gallery{display:flex;flex-direction:column;gap:14px;position:sticky;top:96px;}
+.pdp-main{position:relative;border-radius:var(--r-card);overflow:hidden;aspect-ratio:1/1.05;box-shadow:var(--shadow);}
+.pdp-thumbs{display:flex;gap:12px;}
+.pdp-thumb{flex:1;aspect-ratio:1;border-radius:14px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:.14s;}
+.pdp-thumb.on{border-color:var(--accent);}
+.pdp-info{padding-top:6px;}
+.pdp-brand{font-size:12px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.08em;}
+.pdp-name{font-size:34px;font-weight:700;line-height:1.1;margin:8px 0 14px;letter-spacing:-.01em;}
+.pdp-rating{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-2);margin-bottom:18px;}
+.pdp-price{display:flex;align-items:baseline;gap:12px;margin-bottom:18px;}
+.pdp-price .now{font-size:28px;font-weight:800;}
+.pdp-price .was{font-size:16px;color:var(--ink-2);text-decoration:line-through;}
+.pdp-price .save{background:var(--accent-soft);color:var(--accent);border-radius:var(--r-pill);padding:5px 12px;font-size:12px;font-weight:700;}
+.pdp-desc{font-size:15px;line-height:1.65;color:var(--ink-2);margin-bottom:26px;}
+.pdp-field{margin-bottom:22px;}
+.pdp-field label{display:block;font-size:13px;font-weight:600;margin-bottom:10px;}
+.swatches{display:flex;gap:10px;}
+.swatch{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);transition:.14s;position:relative;}
+.swatch.on{border-color:var(--ink);transform:scale(1.06);}
+.sizes{display:flex;gap:9px;flex-wrap:wrap;}
+.size{min-width:50px;height:46px;padding:0 14px;border-radius:13px;border:1.5px solid var(--line);font-size:14px;font-weight:600;color:var(--ink);transition:.14s;background:var(--paper);}
+.size:hover{border-color:var(--ink);}
+.size.on{background:var(--ink);color:#fff;border-color:var(--ink);}
+.pdp-actions{display:flex;align-items:center;gap:12px;margin-bottom:24px;}
+.qty{display:flex;align-items:center;gap:4px;background:var(--canvas);border-radius:var(--r-pill);padding:5px;}
+.qty button{width:40px;height:40px;border-radius:50%;font-size:20px;font-weight:600;color:var(--ink);transition:.14s;display:flex;align-items:center;justify-content:center;}
+.qty button:hover{background:var(--paper);}
+.qty span{min-width:30px;text-align:center;font-weight:700;font-size:15px;}
+.qty.sm{padding:3px;background:var(--canvas);}
+.qty.sm button{width:28px;height:28px;font-size:16px;}
+.qty.sm span{min-width:22px;font-size:13px;}
+.pdp-actions .btn-primary{flex:1;}
+.pdp-perks{list-style:none;padding:18px 0 0;margin:0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px;}
+.pdp-perks li{font-size:13.5px;color:var(--ink-2);display:flex;align-items:center;gap:10px;}
+.pdp-perks li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:0 0 auto;}
+.pdp-related{margin-top:56px;}
+.pdp-related h2{font-size:22px;font-weight:700;margin-bottom:18px;}
+.rel-row{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+.rel-card{background:var(--paper);border-radius:18px;overflow:hidden;cursor:pointer;transition:.16s;box-shadow:var(--shadow);}
+.rel-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);}
+.rel-card .pimg{aspect-ratio:1/1.05;}
+.rel-name{display:block;padding:12px 14px 2px;font-size:13.5px;font-weight:600;}
+.rel-price{display:block;padding:0 14px 14px;font-size:14px;font-weight:700;}
+
+/* ---------- cart drawer ---------- */
+.drawer-scrim{position:fixed;inset:0;background:rgba(30,28,40,.4);opacity:0;pointer-events:none;transition:.24s;z-index:50;backdrop-filter:blur(2px);}
+.drawer-scrim.open{opacity:1;pointer-events:auto;}
+.cart-drawer{position:fixed;top:0;right:0;height:100%;width:420px;max-width:92vw;background:var(--paper);z-index:51;transform:translateX(100%);transition:.28s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:var(--shadow-lg);}
+.cart-drawer.open{transform:translateX(0);}
+.cart-head{display:flex;align-items:center;justify-content:space-between;padding:22px 24px;border-bottom:1px solid var(--line);}
+.cart-head h2{font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px;}
+.cart-head h2 span{background:var(--accent-soft);color:var(--accent);border-radius:var(--r-pill);font-size:12px;padding:3px 10px;font-weight:700;}
+.cart-items{flex:1;overflow-y:auto;padding:14px 24px;display:flex;flex-direction:column;gap:18px;}
+.cart-item{display:flex;gap:14px;align-items:flex-start;}
+.cart-item-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
+.ci-name{font-size:14px;font-weight:600;line-height:1.3;}
+.ci-attr{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:6px;}
+.ci-dot{width:13px;height:13px;border-radius:50%;border:1px solid var(--line);display:inline-block;}
+.ci-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:4px;}
+.ci-price{font-size:15px;font-weight:700;}
+.ci-remove{color:var(--ink-2);width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:.14s;flex:0 0 auto;}
+.ci-remove:hover{background:var(--accent-soft);color:var(--accent);}
+.cart-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:40px;}
+.cart-empty-art{width:90px;height:90px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;}
+.cart-empty-art svg{width:42px;height:42px;}
+.cart-empty p{color:var(--ink-2);font-weight:500;}
+.cart-foot{padding:20px 24px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px;}
+.cart-line{display:flex;justify-content:space-between;font-size:14px;color:var(--ink-2);}
+.cart-line.total{font-size:18px;font-weight:700;color:var(--ink);margin:4px 0 10px;}
+
+/* ---------- checkout ---------- */
+.checkout{max-width:1320px;margin:0 auto;padding:28px;}
+.checkout-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:36px;align-items:start;}
+.steps{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+.step{font-size:14px;font-weight:600;color:var(--ink-2);opacity:.5;}
+.step.on{opacity:1;color:var(--ink);}
+.step-sep{flex:0 0 40px;height:2px;background:var(--line);}
+.form-card{background:var(--paper);border-radius:var(--r-card);padding:30px 32px;box-shadow:var(--shadow);}
+.form-card h2{font-size:20px;font-weight:700;margin-bottom:22px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.fld{display:flex;flex-direction:column;gap:7px;}
+.fld.wide{grid-column:1 / -1;}
+.fld label{font-size:13px;font-weight:600;}
+.fld input{height:50px;border-radius:14px;border:1.5px solid var(--line);padding:0 16px;font-size:14.5px;color:var(--ink);transition:.14s;background:var(--paper);}
+.fld input:focus{outline:none;border-color:var(--accent);}
+.fld input.err{border-color:#E8516A;}
+.fld-err{font-size:12px;color:#E8516A;font-weight:500;}
+.pay-badges{display:flex;gap:8px;margin-bottom:22px;}
+.pay-badges span{background:var(--canvas);border-radius:9px;padding:7px 14px;font-size:12px;font-weight:700;color:var(--ink-2);}
+.checkout-nav{display:flex;gap:12px;margin-top:24px;}
+.checkout-nav .btn-primary{flex:1;}
+.checkout-summary{background:var(--paper);border-radius:var(--r-card);padding:26px 28px;box-shadow:var(--shadow);position:sticky;top:96px;}
+.checkout-summary h3{font-size:18px;font-weight:700;margin-bottom:18px;}
+.sum-items{display:flex;flex-direction:column;gap:14px;margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--line);}
+.sum-item{display:flex;gap:12px;align-items:center;}
+.sum-item-info{flex:1;min-width:0;}
+.sum-item-info span{display:block;font-size:13.5px;font-weight:600;line-height:1.3;}
+.sum-item-info small{color:var(--ink-2);font-size:12px;}
+.sum-item-price{font-size:14px;font-weight:700;}
+
+/* ---------- confirm ---------- */
+.confirm{max-width:560px;margin:0 auto;padding:80px 28px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px;}
+.confirm-check{width:88px;height:88px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(255,77,141,.35);}
+.confirm h1{font-size:30px;font-weight:800;}
+.confirm p{font-size:15.5px;line-height:1.65;color:var(--ink-2);}
+
+/* ---------- search overlay ---------- */
+.search-overlay{position:fixed;inset:0;background:rgba(30,28,40,.42);z-index:60;display:flex;justify-content:center;padding-top:90px;backdrop-filter:blur(3px);}
+.search-panel{background:var(--paper);border-radius:24px;width:640px;max-width:92vw;max-height:70vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow-lg);}
+.search-bar{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);}
+.search-bar input{flex:1;border:none;outline:none;font-size:17px;color:var(--ink);background:transparent;}
+.search-results{overflow-y:auto;padding:10px;}
+.search-hint{padding:30px;text-align:center;color:var(--ink-2);font-size:14px;}
+.search-row{display:flex;align-items:center;gap:14px;width:100%;padding:10px 14px;border-radius:14px;transition:.12s;text-align:left;}
+.search-row:hover{background:var(--canvas);}
+.sr-info{flex:1;min-width:0;}
+.sr-info span{display:block;font-size:14px;font-weight:600;}
+.sr-info small{color:var(--ink-2);font-size:12px;}
+.sr-price{font-size:14px;font-weight:700;}
+
+/* ---------- responsive ---------- */
+@media(max-width:1080px){
+  .grid{grid-template-columns:repeat(3,1fr);}
+  .pdp-grid{grid-template-columns:1fr;gap:28px;}
+  .pdp-gallery{position:static;}
+  .checkout-grid{grid-template-columns:1fr;}
+  .checkout-summary{position:static;}
+  .rel-row{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:820px){
+  .shell{grid-template-columns:1fr;gap:0;}
+  .explore{position:static;display:none;}
+  .topsearch{display:none;}
+  .user-chip .greet{display:none;}
+  .admin-link span{display:none;}
+}
+@media(max-width:640px){
+  .grid{grid-template-columns:repeat(2,1fr);gap:12px;}
+  .promo{grid-column:span 2;min-height:150px;}
+  .cat-title{font-size:21px;}
+  .topbar-in{padding:14px 16px;gap:14px;}
+  .shell{padding:18px 16px;}
+  .pdp-name{font-size:26px;}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+/* ============================================================
+   Datos — catálogo de moda LA MORE
+   Placeholders de imagen = fondo pastel + line-art de prenda.
+   ============================================================ */
+const APPAREL_ICONS = {
+  tshirt:    "M8 4 4 7l2 3 2-1v8h8v-8l2 1 2-3-4-3-2 2H10z",
+  hoodie:    "M8 5 5 8l2 2v9h10v-9l2-2-3-3-2 3h-4zM9 5c0 2 6 2 6 0",
+  jacket:    "M9 4 5 6v13h5V8m0-4 2 3 2-3m-4 0h4m1 0 4 2v13h-5V8M12 7v12",
+  pants:     "M8 4h8l-.5 16h-3L12 10l-.5 10h-3z",
+  joggers:   "M8 4h8v6l-.5 10h-3L12 12l-.5 8h-3zM8 4h8",
+  dress:     "M9 4 8 7l-2 3 2 1-1 9h10l-1-9 2-1-2-3-1-3-2 2z",
+  coat:      "M9 4 6 6v14h12V6l-3-2-3 2zM12 6v14M9 4h6",
+  shoe:      "M3 14h6l3-2 4 1c3 0 5 1 5 3v2H3zM9 14V9",
+  sneaker:   "M3 15c0-2 1-3 3-4l3-2 2 3 4 1c3 .5 4 1.5 4 3v2H3zM6 16h14",
+  boot:      "M9 4v9l-3 1c-2 .6-3 1.6-3 3v2h12v-3l-2-1V4z",
+  bag:       "M6 8h12l1 12H5zM9 8c0-2 1-3 3-3s3 1 3 3",
+  totebag:   "M6 8h12v12H6zM9 8V6a3 3 0 0 1 6 0v2",
+  hat:       "M5 17c0-1 3-2 7-2s7 1 7 2-3 2-7 2-7-1-7-2zM8 16c0-5 1-9 4-9s4 4 4 9",
+  cap:       "M4 15c0-5 4-8 8-8s8 1 8 5l-8 1zM4 15h16v2H4z",
+  scarf:     "M8 4c-2 4-2 9 0 14m8-14c2 4 2 9 0 14M8 18h8v2H8z",
+  sunglasses:"M3 9h7v4a2 2 0 0 1-4 0V9zM14 9h7v4a2 2 0 0 1-4 0V9zM10 10h4",
+  watch:     "M9 4h6v4M9 16v4h6v-4M7 12a5 5 0 1 0 10 0 5 5 0 0 0-10 0z",
+  knit:      "M7 5 5 8v11h14V8l-2-3-3 2-2-1-2 1zM7 9l10 0M7 13l10 0",
+  shirt:     "M8 4 4 7l2 3 2-1v8h8v-8l2 1 2-3-4-3v3h-2V4h-4v3H10V4z",
+};
+
+const PRODUCTS = [
+  { id: "p01", name: "Parka acolchada Winter", brand: "LA MORE Studio", gender: "women", cat: "clothing", kind: "coat", price: 89900, was: 129900, tone: "#E7DAF7", badge: "-30%", colors: ["#C9B8E8","#2A2A33","#E8C9B8"], sizes: ["XS","S","M","L"], rating: 4.8, reviews: 212, stock: 24, sku: "LM-COAT-001", desc: "Parka acolchada con relleno reciclado, capucha desmontable y bolsillos térmicos. Pensada para fines de semana de invierno sin perder estilo." },
+  { id: "p02", name: "Zapatillas LXCON retro", brand: "Adidas Originals", gender: "men", cat: "shoes", kind: "sneaker", price: 74990, was: null, tone: "#CFE9EC", badge: "Nuevo", colors: ["#FFFFFF","#2A2A33","#3FB6C4"], sizes: ["40","41","42","43","44"], rating: 4.6, reviews: 88, stock: 12, sku: "LM-SNK-014", desc: "Silueta retro running con suela voluminosa y detalles en malla. Comodidad todo el día con un look noventero." },
+  { id: "p03", name: "Jogger skinny light khaki", brand: "LA MORE Basics", gender: "men", cat: "clothing", kind: "joggers", price: 34990, was: 44990, tone: "#E3E7D6", badge: "-22%", colors: ["#B9C29A","#2A2A33","#7A8B5A"], sizes: ["S","M","L","XL"], rating: 4.4, reviews: 156, stock: 40, sku: "LM-PNT-022", desc: "Jogger de tiro medio en algodón orgánico, puños elásticos y caída entallada. El básico que combina con todo." },
+  { id: "p04", name: "Bufanda oversize lana", brand: "LA MORE Studio", gender: "unisex", cat: "accessories", kind: "scarf", price: 24990, was: null, tone: "#F6D9C7", badge: null, colors: ["#E08A4B","#2A2A33","#C9B8E8"], sizes: ["Única"], rating: 4.9, reviews: 64, stock: 30, sku: "LM-ACC-031", desc: "Bufanda oversize tejida en mezcla de lana suave, ideal para capas. On. Layers." },
+  { id: "p05", name: "Sneakers minimal cream", brand: "LA MORE Studio", gender: "women", cat: "shoes", kind: "shoe", price: 59990, was: null, tone: "#EFE9DD", badge: null, colors: ["#EFE9DD","#FFFFFF","#2A2A33"], sizes: ["36","37","38","39","40"], rating: 4.7, reviews: 143, stock: 18, sku: "LM-SNK-008", desc: "Zapatilla minimalista en cuero vegano color crema. Diseño limpio para el día a día." },
+  { id: "p06", name: "Chaqueta mostaza corduroy", brand: "LA MORE Studio", gender: "men", cat: "clothing", kind: "jacket", price: 69990, was: null, tone: "#FBE7A8", badge: "Nuevo", colors: ["#F2C14E","#2A2A33","#7A8B5A"], sizes: ["S","M","L","XL"], rating: 4.5, reviews: 47, stock: 9, sku: "LM-JKT-017", desc: "Chaqueta en pana de algodón color mostaza, forro suave y corte regular. Layers. On. Layers." },
+  { id: "p07", name: "Sweater knit lavanda", brand: "LA MORE Knit", gender: "women", cat: "clothing", kind: "knit", price: 44990, was: 54990, tone: "#E7DAF7", badge: "-18%", colors: ["#C9B8E8","#EFE9DD","#F4B8C9"], sizes: ["XS","S","M","L"], rating: 4.8, reviews: 98, stock: 22, sku: "LM-KNT-005", desc: "Sweater de punto suave en tono lavanda, cuello redondo y caída relajada." },
+  { id: "p08", name: "Bolso tote canvas", brand: "LA MORE Basics", gender: "unisex", cat: "accessories", kind: "totebag", price: 19990, was: null, tone: "#D8EAD9", badge: null, colors: ["#9DCBA0","#EFE9DD","#2A2A33"], sizes: ["Única"], rating: 4.6, reviews: 271, stock: 60, sku: "LM-ACC-040", desc: "Tote de canvas resistente con asas reforzadas y bolsillo interior. El compañero diario." },
+  { id: "p09", name: "Gorro tejido beanie", brand: "LA MORE Knit", gender: "unisex", cat: "accessories", kind: "hat", price: 14990, was: null, tone: "#F4B8C9", badge: null, colors: ["#F4B8C9","#2A2A33","#C9B8E8"], sizes: ["Única"], rating: 4.7, reviews: 120, stock: 45, sku: "LM-ACC-052", desc: "Beanie de punto grueso con vuelta, calidez y estilo en una sola pieza." },
+  { id: "p10", name: "Vestido midi floral", brand: "LA MORE Studio", gender: "women", cat: "clothing", kind: "dress", price: 54990, was: null, tone: "#FBE7A8", badge: "Nuevo", colors: ["#F2C14E","#F4B8C9","#C9B8E8"], sizes: ["XS","S","M","L"], rating: 4.5, reviews: 33, stock: 14, sku: "LM-DRS-011", desc: "Vestido midi de viscosa con estampado floral, mangas globo y cintura ajustable." },
+  { id: "p11", name: "Leggings active high-rise", brand: "LA MORE Active", gender: "women", cat: "activewear", kind: "pants", price: 29990, was: 39990, tone: "#CFE9EC", badge: "-25%", colors: ["#2A2A33","#3FB6C4","#F4B8C9"], sizes: ["XS","S","M","L"], rating: 4.9, reviews: 410, stock: 55, sku: "LM-ACT-003", desc: "Calza de tiro alto con tejido compresivo de secado rápido y bolsillo lateral." },
+  { id: "p12", name: "Hoodie tech grey", brand: "LA MORE Active", gender: "men", cat: "activewear", kind: "hoodie", price: 39990, was: null, tone: "#E6E6EA", badge: null, colors: ["#9A9AA6","#2A2A33","#3FB6C4"], sizes: ["S","M","L","XL"], rating: 4.6, reviews: 77, stock: 28, sku: "LM-ACT-019", desc: "Polerón técnico con felpa liviana, capucha forrada y puños elásticos." },
+  { id: "p13", name: "Botines chelsea negro", brand: "LA MORE Studio", gender: "women", cat: "shoes", kind: "boot", price: 84990, was: null, tone: "#E6E6EA", badge: null, colors: ["#2A2A33","#7A5A3A","#EFE9DD"], sizes: ["36","37","38","39","40"], rating: 4.7, reviews: 59, stock: 11, sku: "LM-BOT-006", desc: "Botín chelsea de cuero con elástico lateral y suela track. Clásico atemporal." },
+  { id: "p14", name: "Lentes de sol round", brand: "LA MORE Studio", gender: "unisex", cat: "accessories", kind: "sunglasses", price: 22990, was: null, tone: "#FBE7A8", badge: null, colors: ["#2A2A33","#7A5A3A","#E08A4B"], sizes: ["Única"], rating: 4.4, reviews: 41, stock: 33, sku: "LM-ACC-061", desc: "Lentes redondos con filtro UV400 y marco acetato. Detalle que define el look." },
+  { id: "p15", name: "Reloj análogo mesh", brand: "LA MORE Studio", gender: "unisex", cat: "accessories", kind: "watch", price: 64990, was: 79990, tone: "#D8EAD9", badge: "-19%", colors: ["#9DCBA0","#2A2A33","#E08A4B"], sizes: ["Única"], rating: 4.8, reviews: 28, stock: 7, sku: "LM-ACC-070", desc: "Reloj de pulsera con malla milanesa y caja delgada. Minimalismo en la muñeca." },
+  { id: "p16", name: "Polera básica orgánica", brand: "LA MORE Basics", gender: "unisex", cat: "clothing", kind: "tshirt", price: 12990, was: null, tone: "#F6D9C7", badge: null, colors: ["#E08A4B","#FFFFFF","#2A2A33"], sizes: ["XS","S","M","L","XL"], rating: 4.5, reviews: 503, stock: 120, sku: "LM-TEE-001", desc: "Polera de algodón orgánico 180g, cuello redondo y corte regular. El básico esencial." },
+  { id: "p17", name: "Camisa lino relajada", brand: "LA MORE Studio", gender: "men", cat: "clothing", kind: "shirt", price: 42990, was: null, tone: "#CFE9EC", badge: "Nuevo", colors: ["#A8D4DC","#EFE9DD","#2A2A33"], sizes: ["S","M","L","XL"], rating: 4.6, reviews: 36, stock: 19, sku: "LM-SHT-013", desc: "Camisa de lino con caída fluida, ideal para climas templados y looks casuales." },
+  { id: "p18", name: "Gorra deportiva cap", brand: "LA MORE Active", gender: "unisex", cat: "activewear", kind: "cap", price: 16990, was: null, tone: "#CFE9EC", badge: null, colors: ["#3FB6C4","#2A2A33","#F4B8C9"], sizes: ["Única"], rating: 4.3, reviews: 64, stock: 38, sku: "LM-ACT-044", desc: "Gorra deportiva transpirable con cierre ajustable y visera curva." },
+];
+
+const CATEGORIES = [
+  { id: "new",   label: "New In",        kind: "tshirt" },
+  { id: "clothing", label: "Clothing",   kind: "hoodie" },
+  { id: "shoes", label: "Shoes",         kind: "sneaker" },
+  { id: "accessories", label: "Accessories", kind: "bag" },
+  { id: "activewear", label: "Activewear", kind: "cap" },
+  { id: "gifts", label: "Gifts & Living", kind: "watch" },
+  { id: "inspiration", label: "Inspiration", kind: "sunglasses" },
+];
+
+const CLP = (n) => "$" + Math.round(n).toLocaleString("es-CL");
+
+Object.assign(window, { APPAREL_ICONS, PRODUCTS, CATEGORIES, CLP });
+
+/* ============================================================
+   Componentes reutilizables
+   ============================================================ */
+function ProductImage({ kind, tone, style, iconScale = 1 }) {
+  const d = window.APPAREL_ICONS[kind] || window.APPAREL_ICONS.tshirt;
+  return (
+    <div className="pimg" style={{ background: tone, ...style }}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(30,28,40,.42)"
+           strokeWidth="0.9" strokeLinejoin="round" strokeLinecap="round"
+           style={{ width: `${52 * iconScale}%`, height: `${52 * iconScale}%` }}>
+        <path d={d} />
+      </svg>
+    </div>
+  );
+}
+
+function Stars({ value, size = 13 }) {
+  return (
+    <span className="stars" style={{ fontSize: size }} aria-label={`${value} de 5`}>
+      {[1,2,3,4,5].map(i => (
+        <svg key={i} width={size} height={size} viewBox="0 0 24 24"
+             fill={i <= Math.round(value) ? "var(--accent)" : "#E3E1E8"}>
+          <polygon points="12 2 15 8.5 22 9.3 17 14 18.2 21 12 17.6 5.8 21 7 14 2 9.3 9 8.5"/>
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+function HeartButton({ active, onClick, className = "" }) {
+  return (
+    <button className={`heart ${active ? "on" : ""} ${className}`} onClick={onClick}
+            aria-label="Favorito" title="Guardar">
+      <svg width="18" height="18" viewBox="0 0 24 24"
+           fill={active ? "var(--accent)" : "none"}
+           stroke={active ? "var(--accent)" : "#1E1C28"} strokeWidth="1.8">
+        <path d="M12 21s-7.5-4.7-9.7-9C.9 9 2 5.5 5.2 5c2-.3 3.6.9 4.8 2.4C11.2 5.9 12.8 4.7 14.8 5 18 5.5 19.1 9 17.7 12c-2.2 4.3-9.7 9-9.7 9z"/>
+      </svg>
+    </button>
+  );
+}
+
+function ProductCard({ p, layout, fav, onFav, onOpen }) {
+  const list = layout === "list";
+  return (
+    <article className={`pcard ${list ? "list" : ""}`} onClick={() => onOpen(p)}>
+      <div className="pcard-media">
+        <ProductImage kind={p.kind} tone={p.tone} />
+        {p.badge && (
+          <span className={`pbadge ${p.badge.includes("%") ? "sale" : "new"}`}>{p.badge}</span>
+        )}
+        <HeartButton active={fav} onClick={(e) => { e.stopPropagation(); onFav(p.id); }} />
+      </div>
+      <div className="pcard-body">
+        <span className="pcard-brand">{p.brand}</span>
+        <h3 className="pcard-name">{p.name}</h3>
+        <div className="pcard-meta">
+          <Stars value={p.rating} />
+          <span className="pcard-reviews">({p.reviews})</span>
+        </div>
+        <div className="pcard-foot">
+          <div className="pcard-price">
+            <span className="now">{window.CLP(p.price)}</span>
+            {p.was && <span className="was">{window.CLP(p.was)}</span>}
+          </div>
+          {list && <button className="btn-mini" onClick={(e)=>{e.stopPropagation(); onOpen(p);}}>Ver</button>}
+        </div>
+        {list && <p className="pcard-desc">{p.desc}</p>}
+      </div>
+    </article>
+  );
+}
+
+function PromoBanner({ data }) {
+  return (
+    <div className={`promo ${data.size || ""}`} style={{ background: data.bg }}>
+      {data.bolts && (
+        <div className="promo-bolts" aria-hidden="true">
+          {data.bolts.map((b, i) => (
+            <svg key={i} viewBox="0 0 24 24" style={b.style}
+                 fill={b.color} stroke="#1E1C28" strokeWidth="1.2" strokeLinejoin="round">
+              <polygon points="13 2 4 14 11 14 9 22 20 9 13 9"/>
+            </svg>
+          ))}
+        </div>
+      )}
+      <div className="promo-text">
+        <h3 style={{ color: data.fg || "#1E1C28" }}>{data.title}</h3>
+        {data.sub && <p style={{ color: data.fg || "#1E1C28" }}>{data.sub}</p>}
+      </div>
+      {data.kind && (
+        <div className="promo-art">
+          <svg viewBox="0 0 24 24" fill="none" stroke="rgba(30,28,40,.5)" strokeWidth="0.8"
+               strokeLinejoin="round" strokeLinecap="round">
+            <path d={window.APPAREL_ICONS[data.kind]} />
+          </svg>
+        </div>
+      )}
+    </div>
+  );
+}
+
+Object.assign(window, { ProductImage, Stars, HeartButton, ProductCard, PromoBanner });
+
+/* ============================================================
+   Pantallas y overlays
+   ProductDetail · CartDrawer · Checkout · Confirm · SearchOverlay
+   ============================================================ */
+function ProductDetail({ p, fav, onFav, onAdd, onBack, related, onOpen }) {
+  const [color, setColor] = useState(p.colors[0]);
+  const [size, setSize] = useState(p.sizes[0]);
+  const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
+
+  const add = () => {
+    onAdd(p, { color, size, qty });
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1600);
+  };
+
+  return (
+    <div className="pdp">
+      <button className="back-link" onClick={onBack}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Volver al catálogo
+      </button>
+
+      <div className="pdp-grid">
+        <div className="pdp-gallery">
+          <div className="pdp-main">
+            <window.ProductImage kind={p.kind} tone={p.tone} iconScale={1.15} />
+            {p.badge && <span className={`pbadge ${p.badge.includes("%") ? "sale" : "new"}`}>{p.badge}</span>}
+          </div>
+          <div className="pdp-thumbs">
+            {[p.tone, "#EFE9DD", "#E6E6EA"].map((t, i) => (
+              <div className={`pdp-thumb ${i === 0 ? "on" : ""}`} key={i}>
+                <window.ProductImage kind={p.kind} tone={t} iconScale={0.8} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="pdp-info">
+          <span className="pdp-brand">{p.brand}</span>
+          <h1 className="pdp-name">{p.name}</h1>
+          <div className="pdp-rating">
+            <window.Stars value={p.rating} size={16} />
+            <span>{p.rating} · {p.reviews} reseñas</span>
+          </div>
+          <div className="pdp-price">
+            <span className="now">{window.CLP(p.price)}</span>
+            {p.was && <><span className="was">{window.CLP(p.was)}</span><span className="save">{p.badge}</span></>}
+          </div>
+          <p className="pdp-desc">{p.desc}</p>
+
+          <div className="pdp-field">
+            <label>Color</label>
+            <div className="swatches">
+              {p.colors.map(c => (
+                <button key={c} className={`swatch ${color === c ? "on" : ""}`}
+                        style={{ background: c }} onClick={() => setColor(c)} aria-label={c} />
+              ))}
+            </div>
+          </div>
+
+          <div className="pdp-field">
+            <label>Talla</label>
+            <div className="sizes">
+              {p.sizes.map(s => (
+                <button key={s} className={`size ${size === s ? "on" : ""}`} onClick={() => setSize(s)}>{s}</button>
+              ))}
+            </div>
+          </div>
+
+          <div className="pdp-actions">
+            <div className="qty">
+              <button onClick={() => setQty(q => Math.max(1, q - 1))}>−</button>
+              <span>{qty}</span>
+              <button onClick={() => setQty(q => q + 1)}>+</button>
+            </div>
+            <button className={`btn-primary big ${added ? "ok" : ""}`} onClick={add}>
+              {added ? "✓ Agregado al carrito" : `Agregar · ${window.CLP(p.price * qty)}`}
+            </button>
+            <window.HeartButton active={fav} onClick={() => onFav(p.id)} className="big" />
+          </div>
+
+          <ul className="pdp-perks">
+            <li>Envío gratis sobre $40.000</li>
+            <li>Cambios y devoluciones en 30 días</li>
+            <li>{p.stock > 0 ? `${p.stock} unidades disponibles` : "Sin stock"}</li>
+          </ul>
+        </div>
+      </div>
+
+      {related.length > 0 && (
+        <div className="pdp-related">
+          <h2>Combínalo con</h2>
+          <div className="rel-row">
+            {related.map(r => (
+              <article className="rel-card" key={r.id} onClick={() => onOpen(r)}>
+                <window.ProductImage kind={r.kind} tone={r.tone} />
+                <span className="rel-name">{r.name}</span>
+                <span className="rel-price">{window.CLP(r.price)}</span>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CartDrawer({ open, items, onClose, onQty, onRemove, onCheckout }) {
+  const subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
+  const shipping = subtotal >= 40000 || subtotal === 0 ? 0 : 3990;
+  return (
+    <>
+      <div className={`drawer-scrim ${open ? "open" : ""}`} onClick={onClose} />
+      <aside className={`cart-drawer ${open ? "open" : ""}`} aria-hidden={!open}>
+        <header className="cart-head">
+          <h2>Tu carrito <span>{items.reduce((s, i) => s + i.qty, 0)}</span></h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Cerrar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </header>
+
+        {items.length === 0 ? (
+          <div className="cart-empty">
+            <div className="cart-empty-art"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.4"><path d="M6 8h12l1 12H5zM9 8c0-2 1-3 3-3s3 1 3 3"/></svg></div>
+            <p>Tu carrito está vacío</p>
+            <button className="btn-primary" onClick={onClose}>Seguir comprando</button>
+          </div>
+        ) : (
+          <>
+            <div className="cart-items">
+              {items.map(it => (
+                <div className="cart-item" key={it.key}>
+                  <window.ProductImage kind={it.kind} tone={it.tone} style={{ width: 76, height: 84, borderRadius: 12, flex: "0 0 auto" }} iconScale={0.85} />
+                  <div className="cart-item-info">
+                    <span className="ci-name">{it.name}</span>
+                    <span className="ci-attr">Talla {it.size} · <i className="ci-dot" style={{ background: it.color }} /></span>
+                    <div className="ci-bottom">
+                      <div className="qty sm">
+                        <button onClick={() => onQty(it.key, -1)}>−</button>
+                        <span>{it.qty}</span>
+                        <button onClick={() => onQty(it.key, 1)}>+</button>
+                      </div>
+                      <span className="ci-price">{window.CLP(it.price * it.qty)}</span>
+                    </div>
+                  </div>
+                  <button className="ci-remove" onClick={() => onRemove(it.key)} aria-label="Quitar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+            <footer className="cart-foot">
+              <div className="cart-line"><span>Subtotal</span><span>{window.CLP(subtotal)}</span></div>
+              <div className="cart-line"><span>Envío</span><span>{shipping === 0 ? "Gratis" : window.CLP(shipping)}</span></div>
+              <div className="cart-line total"><span>Total</span><span>{window.CLP(subtotal + shipping)}</span></div>
+              <button className="btn-primary big" onClick={onCheckout}>Ir a pagar</button>
+            </footer>
+          </>
+        )}
+      </aside>
+    </>
+  );
+}
+
+function Checkout({ items, onBack, onPlace }) {
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState({ name: "", email: "", addr: "", city: "", phone: "", card: "", exp: "", cvv: "" });
+  const [errors, setErrors] = useState({});
+  const subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
+  const shipping = subtotal >= 40000 ? 0 : 3990;
+  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const validate = (fields) => {
+    const er = {};
+    fields.forEach(f => { if (!form[f] || form[f].trim() === "") er[f] = "Campo requerido"; });
+    if (fields.includes("email") && form.email && !/^\S+@\S+\.\S+$/.test(form.email)) er.email = "Correo inválido";
+    setErrors(er);
+    return Object.keys(er).length === 0;
+  };
+
+  const next = () => {
+    if (step === 0 && validate(["name", "email", "addr", "city", "phone"])) setStep(1);
+    else if (step === 1 && validate(["card", "exp", "cvv"])) onPlace();
+  };
+
+  const F = ({ k, label, ph, half, wide }) => (
+    <div className={`fld ${half ? "half" : ""} ${wide ? "wide" : ""}`} key={k}>
+      <label>{label}</label>
+      <input className={errors[k] ? "err" : ""} value={form[k]} onChange={set(k)} placeholder={ph} />
+      {errors[k] && <span className="fld-err">{errors[k]}</span>}
+    </div>
+  );
+
+  return (
+    <div className="checkout">
+      <button className="back-link" onClick={onBack}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Volver
+      </button>
+
+      <div className="checkout-grid">
+        <div className="checkout-main">
+          <div className="steps">
+            <span className={`step ${step >= 0 ? "on" : ""}`}>1 · Envío</span>
+            <span className="step-sep" />
+            <span className={`step ${step >= 1 ? "on" : ""}`}>2 · Pago</span>
+          </div>
+
+          {step === 0 ? (
+            <div className="form-card">
+              <h2>Datos de envío</h2>
+              <div className="form-grid">
+                {F({ k:"name", label:"Nombre completo", ph:"Tu nombre", wide:true })}
+                {F({ k:"email", label:"Correo electrónico", ph:"tucorreo@mail.com", wide:true })}
+                {F({ k:"addr", label:"Dirección", ph:"Calle y número", wide:true })}
+                {F({ k:"city", label:"Ciudad", ph:"Santiago", half:true })}
+                {F({ k:"phone", label:"Teléfono", ph:"+56 9 ...", half:true })}
+              </div>
+            </div>
+          ) : (
+            <div className="form-card">
+              <h2>Datos de pago</h2>
+              <div className="pay-badges"><span>Webpay</span><span>Visa</span><span>Mastercard</span></div>
+              <div className="form-grid">
+                {F({ k:"card", label:"Número de tarjeta", ph:"0000 0000 0000 0000", wide:true })}
+                {F({ k:"exp", label:"Vencimiento", ph:"MM/AA", half:true })}
+                {F({ k:"cvv", label:"CVV", ph:"123", half:true })}
+              </div>
+            </div>
+          )}
+
+          <div className="checkout-nav">
+            {step === 1 && <button className="btn-ghost" onClick={() => setStep(0)}>Atrás</button>}
+            <button className="btn-primary big" onClick={next}>
+              {step === 0 ? "Continuar al pago" : `Pagar ${window.CLP(subtotal + shipping)}`}
+            </button>
+          </div>
+        </div>
+
+        <aside className="checkout-summary">
+          <h3>Resumen</h3>
+          <div className="sum-items">
+            {items.map(it => (
+              <div className="sum-item" key={it.key}>
+                <window.ProductImage kind={it.kind} tone={it.tone} style={{ width: 52, height: 58, borderRadius: 10, flex: "0 0 auto" }} iconScale={0.8} />
+                <div className="sum-item-info"><span>{it.name}</span><small>Talla {it.size} · x{it.qty}</small></div>
+                <span className="sum-item-price">{window.CLP(it.price * it.qty)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="cart-line"><span>Subtotal</span><span>{window.CLP(subtotal)}</span></div>
+          <div className="cart-line"><span>Envío</span><span>{shipping === 0 ? "Gratis" : window.CLP(shipping)}</span></div>
+          <div className="cart-line total"><span>Total</span><span>{window.CLP(subtotal + shipping)}</span></div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Confirm({ onHome }) {
+  const order = "#" + (10483 + Math.floor(Math.random() * 50));
+  return (
+    <div className="confirm">
+      <div className="confirm-check">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </div>
+      <h1>¡Gracias por tu compra!</h1>
+      <p>Tu pedido <strong>{order}</strong> fue confirmado. Te enviamos el detalle a tu correo y puedes seguir su estado cuando quieras.</p>
+      <button className="btn-primary big" onClick={onHome}>Seguir comprando</button>
+    </div>
+  );
+}
+
+function SearchOverlay({ open, query, onQuery, results, onOpen, onClose }) {
+  if (!open) return null;
+  return (
+    <div className="search-overlay" onClick={onClose}>
+      <div className="search-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="search-bar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#595959" strokeWidth="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg>
+          <input autoFocus value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Busca prendas, marcas e inspiración…" />
+          <button className="icon-btn" onClick={onClose}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div className="search-results">
+          {query.trim() === "" ? (
+            <p className="search-hint">Escribe para buscar en el catálogo.</p>
+          ) : results.length === 0 ? (
+            <p className="search-hint">No existen resultados para "{query}".</p>
+          ) : results.map(p => (
+            <button className="search-row" key={p.id} onClick={() => onOpen(p)}>
+              <window.ProductImage kind={p.kind} tone={p.tone} style={{ width: 48, height: 54, borderRadius: 10 }} iconScale={0.8} />
+              <div className="sr-info"><span>{p.name}</span><small>{p.brand}</small></div>
+              <span className="sr-price">{window.CLP(p.price)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { ProductDetail, CartDrawer, Checkout, Confirm, SearchOverlay });
+
+/* ============================================================
+   App — storefront LA MORE
+   ============================================================ */
+const SORTS = [
+  { id:"rel", label:"Relevancia" },
+  { id:"price-asc", label:"Precio: menor a mayor" },
+  { id:"price-desc", label:"Precio: mayor a menor" },
+  { id:"rating", label:"Mejor valorados" },
+];
+
+const PROMOS = {
+  big:{ bg:"#BDEAF2", fg:"#0C5560", title:"GET UP TO 50% OFF", sub:"Liquidación de invierno",
+        bolts:[{color:"#FF4D8D",style:{width:54,top:18,left:24,transform:"rotate(-8deg)"}},
+               {color:"#FFC93C",style:{width:42,top:90,left:70,transform:"rotate(12deg)"}},
+               {color:"#FFC93C",style:{width:60,top:30,right:110,transform:"rotate(6deg)"}},
+               {color:"#FF4D8D",style:{width:34,bottom:24,right:60,transform:"rotate(-14deg)"}}] },
+  winter:{ bg:"#E2D4F4", fg:"#3D2A66", title:"Winter Weekends", sub:"Keep it casual", kind:"coat" },
+  knit:{ bg:"#FBE08A", fg:"#6B5400", title:"New-In Knitwear", sub:"Layers. On. Layers.", kind:"knit" },
+  textures:{ bg:"#F8C6DC", fg:"#7A2A4E", title:"New-Season Textures", sub:"Materiales que se sienten", kind:"scarf" },
+};
+
+function App(){
+  const [view,setView] = useState("catalog"); // catalog | product | checkout | confirm
+  const [current,setCurrent] = useState(null);
+  const [gender,setGender] = useState("women");
+  const [category,setCategory] = useState("new");
+  const [sort,setSort] = useState("rel");
+  const [sortOpen,setSortOpen] = useState(false);
+  const [filterOpen,setFilterOpen] = useState(false);
+  const [onlySale,setOnlySale] = useState(false);
+  const [maxPrice,setMaxPrice] = useState(0);
+  const [favs,setFavs] = useState(new Set(["p07","p11"]));
+  const [cart,setCart] = useState([]);
+  const [cartOpen,setCartOpen] = useState(false);
+  const [searchOpen,setSearchOpen] = useState(false);
+  const [query,setQuery] = useState("");
+
+  const toggleFav = (id) => setFavs(s => { const n = new Set(s); n.has(id)?n.delete(id):n.add(id); return n; });
+
+  const filtered = useMemo(() => {
+    let list = window.PRODUCTS.slice();
+    if (category === "new") list = list.filter(p => p.gender === gender || p.gender === "unisex");
+    else if (category === "inspiration") {} // show all
+    else list = list.filter(p => p.cat === category && (p.gender === gender || p.gender === "unisex"));
+    if (onlySale) list = list.filter(p => p.was);
+    if (maxPrice > 0) list = list.filter(p => p.price <= maxPrice);
+    if (sort === "price-asc") list.sort((a,b)=>a.price-b.price);
+    else if (sort === "price-desc") list.sort((a,b)=>b.price-a.price);
+    else if (sort === "rating") list.sort((a,b)=>b.rating-a.rating);
+    return list;
+  },[gender,category,sort,onlySale,maxPrice]);
+  const activeFilters = (onlySale?1:0) + (maxPrice>0?1:0);
+
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return window.PRODUCTS.filter(p => (p.name+" "+p.brand+" "+p.cat).toLowerCase().includes(q));
+  },[query]);
+
+  const open = (p) => { setCurrent(p); setView("product"); setSearchOpen(false); window.scrollTo(0,0); };
+
+  const addToCart = (p, {color,size,qty}) => {
+    const key = p.id+"-"+color+"-"+size;
+    setCart(c => {
+      const ex = c.find(i => i.key === key);
+      if (ex) return c.map(i => i.key===key?{...i,qty:i.qty+qty}:i);
+      return [...c, { key, id:p.id, name:p.name, kind:p.kind, tone:p.tone, price:p.price, color, size, qty }];
+    });
+    setCartOpen(true);
+  };
+  const cartQty = (key,d) => setCart(c => c.map(i => i.key===key?{...i,qty:Math.max(1,i.qty+d)}:i));
+  const cartRemove = (key) => setCart(c => c.filter(i => i.key !== key));
+  const cartCount = cart.reduce((s,i)=>s+i.qty,0);
+
+  const showPromos = category === "new" && sort === "rel" && activeFilters === 0;
+  const tiles = [];
+  filtered.forEach((p,i) => {
+    if (showPromos && i === 2) tiles.push({ promo:"big", k:"promo-big" });
+    if (showPromos && i === 4) tiles.push({ promo:"winter", k:"promo-w" });
+    if (showPromos && i === 9) tiles.push({ promo:"knit", k:"promo-k" });
+    if (showPromos && i === 12) tiles.push({ promo:"textures", k:"promo-t" });
+    tiles.push({ product:p, k:p.id });
+  });
+
+  const catLabel = window.CATEGORIES.find(c=>c.id===category)?.label || "New In";
+
+  return (
+    <div className="app-bg">
+      <header className="topbar">
+        <div className="topbar-in">
+          <div className="logo" onClick={()=>{setView("catalog");window.scrollTo(0,0);}}>LA<span className="dot"></span>MORE</div>
+          <button className="topsearch" onClick={()=>setSearchOpen(true)}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B5868" strokeWidth="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg>
+            <span>Busca prendas, marcas e inspiración…</span>
+          </button>
+          <div className="top-actions">
+            <a className="admin-link" href="#" onClick={(e)=>e.preventDefault()}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Panel admin</span></a>
+            <button className="cart-btn" onClick={()=>setCartOpen(true)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+              Carrito {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
+            </button>
+            <button className="user-chip">
+              <span className="user-av">S</span>
+              <span className="greet"><b>Hola, Sofía</b><small>Mi cuenta</small></span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {view === "catalog" && (
+        <div className="shell">
+          <aside className="explore">
+            <h2>Explore</h2>
+            <nav className="explore-nav">
+              {window.CATEGORIES.map(c => (
+                <button key={c.id} className={`exp-item ${category===c.id?"on":""}`} onClick={()=>{setCategory(c.id);}}>
+                  <span className="exp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round"><path d={window.APPAREL_ICONS[c.kind]}/></svg></span>
+                  {c.label}
+                </button>
+              ))}
+            </nav>
+            <div className="help-center">
+              <span className="hc-dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.7-2.5 1.7-2.5 4"/><circle cx="12" cy="17" r=".5" fill="#fff"/></svg></span>
+              Help Center
+            </div>
+          </aside>
+
+          <main>
+            <div className="cat-head">
+              <h1 className="cat-title">
+                <span className="bolt"><svg viewBox="0 0 24 24" fill="var(--accent)" stroke="var(--accent)" strokeWidth="1" strokeLinejoin="round"><polygon points="13 2 4 14 11 14 9 22 20 9 13 9"/></svg></span>
+                {catLabel}
+              </h1>
+              <div className="cat-tools">
+                <div className="seg">
+                  <button className={gender==="women"?"on":""} onClick={()=>setGender("women")}>Women</button>
+                  <button className={gender==="men"?"on":""} onClick={()=>setGender("men")}>Men</button>
+                </div>
+                <div className="sort-menu">
+                  <button className="tool-pill" onClick={()=>setSortOpen(o=>!o)}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
+                    Ordenar
+                  </button>
+                  {sortOpen && (
+                    <div className="sort-pop">
+                      {SORTS.map(s => <button key={s.id} className={sort===s.id?"on":""} onClick={()=>{setSort(s.id);setSortOpen(false);}}>{s.label}</button>)}
+                    </div>
+                  )}
+                </div>
+                <div className="sort-menu">
+                  <button className="tool-pill dark" onClick={()=>setFilterOpen(o=>!o)}>
+                    {activeFilters>0 && <span className="badge">{activeFilters}</span>}
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 5h18M6 12h12M10 19h4"/></svg>
+                    Filtrar
+                  </button>
+                  {filterOpen && (
+                    <div className="sort-pop filter-pop">
+                      <div className="fp-row">
+                        <span>Solo ofertas</span>
+                        <label className="sf-toggle"><input type="checkbox" checked={onlySale} onChange={e=>setOnlySale(e.target.checked)} /><span></span></label>
+                      </div>
+                      <div className="fp-label">Precio máximo</div>
+                      {[0,30000,50000,80000].map(v => (
+                        <button key={v} className={maxPrice===v?"on":""} onClick={()=>setMaxPrice(v)}>{v===0?"Sin límite":"Hasta "+window.CLP(v)}</button>
+                      ))}
+                      <button className="fp-clear" onClick={()=>{setOnlySale(false);setMaxPrice(0);setFilterOpen(false);}}>Limpiar filtros</button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            <p className="result-count">{filtered.length} productos</p>
+
+            <div className="grid">
+              {tiles.map(tile => tile.promo
+                ? <PromoBanner key={tile.k} data={PROMOS[tile.promo]} />
+                : <ProductCard key={tile.k} p={tile.product} layout="grid" fav={favs.has(tile.product.id)} onFav={toggleFav} onOpen={open} />
+              )}
+            </div>
+          </main>
+        </div>
+      )}
+
+      {view === "product" && current && (
+        <div className="shell" style={{display:"block",maxWidth:1200}}>
+          <ProductDetail
+            p={current}
+            fav={favs.has(current.id)}
+            onFav={toggleFav}
+            onAdd={addToCart}
+            onBack={()=>{setView("catalog");window.scrollTo(0,0);}}
+            onOpen={open}
+            related={window.PRODUCTS.filter(r=>r.cat!==current.cat && r.id!==current.id).slice(0,4)}
+          />
+        </div>
+      )}
+
+      {view === "checkout" && (
+        cart.length === 0
+          ? <div className="confirm"><h1>Tu carrito está vacío</h1><button className="btn-primary big" onClick={()=>setView("catalog")}>Ir al catálogo</button></div>
+          : <Checkout items={cart} onBack={()=>{setView("catalog");setCartOpen(true);}} onPlace={()=>{setCart([]);setView("confirm");window.scrollTo(0,0);}} />
+      )}
+
+      {view === "confirm" && <Confirm onHome={()=>{setView("catalog");window.scrollTo(0,0);}} />}
+
+      <CartDrawer open={cartOpen} items={cart} onClose={()=>setCartOpen(false)}
+        onQty={cartQty} onRemove={cartRemove}
+        onCheckout={()=>{setCartOpen(false);setView("checkout");window.scrollTo(0,0);}} />
+
+      <SearchOverlay open={searchOpen} query={query} onQuery={setQuery}
+        results={searchResults} onOpen={open} onClose={()=>setSearchOpen(false)} />
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

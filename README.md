@@ -1,2 +1,88 @@
-# peque-store
-Ecommerce store
+# LA MORE · Tienda
+
+Storefront de moda **LA MORE** con catálogo, página de producto, carrito, checkout por WhatsApp y panel de administración. Next.js 15 + Supabase, desplegable gratis en Vercel.
+
+El diseño original (export de Claude Design) se conserva en `design/original.html` como referencia visual.
+
+## Correr en local
+
+```bash
+npm install
+npm run dev
+```
+
+Sin variables de entorno la tienda funciona con los datos de ejemplo (`lib/seed-data.ts`) y el admin muestra un aviso. Para conectar Supabase:
+
+```bash
+cp .env.example .env.local
+```
+
+y completa `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` desde *Project Settings → API* de tu proyecto.
+
+## Configurar Supabase (una vez)
+
+1. Crea un proyecto en [supabase.com](https://supabase.com) (región `South America (São Paulo)`).
+2. En *SQL Editor* ejecuta, en orden, `supabase/migrations/20260911000001_init.sql` y `supabase/migrations/20260911000002_storage.sql`. Si usas la CLI: `supabase link` y `supabase db push`.
+3. Carga los datos de ejemplo:
+   ```bash
+   npm run seed
+   ```
+4. En *Authentication → URL Configuration* agrega `http://localhost:3000/admin/auth/callback` y la URL de producción (`https://TU-APP.vercel.app/admin/auth/callback`) a *Redirect URLs*.
+5. Entra a `/admin/login`, pide el enlace mágico con tu correo y ábrelo. La primera vez tu cuenta queda como `customer`. Hazla admin desde *SQL Editor*:
+   ```sql
+   update public.profiles set role = 'admin'
+   where id = (select id from auth.users where email = 'tu@correo.cl');
+   ```
+   Recarga `/admin` y ya tienes acceso.
+
+## Desplegar en Vercel
+
+1. Sube el repo a GitHub.
+2. En [vercel.com/new](https://vercel.com/new) importa el repo. Framework: Next.js, sin cambios de build.
+3. En *Environment Variables* agrega las tres variables de Supabase y `NEXT_PUBLIC_SITE_URL` con la URL final.
+4. Deploy. Luego agrega la URL de producción a los *Redirect URLs* de Supabase Auth (paso 4 de arriba).
+
+Plan Hobby de Vercel: solo uso no comercial. Plan Free de Supabase: el proyecto se pausa tras 7 días sin actividad y se reactiva desde el dashboard.
+
+## Estructura
+
+```
+app/
+  page.tsx                 catálogo (SSR, revalida cada 60 s)
+  producto/[sku]/page.tsx  página de producto con metadata
+  checkout/actions.ts      server action que guarda el pedido y arma el link de WhatsApp
+  admin/
+    login/                 acceso por magic link
+    auth/                  callback y signout
+    (panel)/               resumen, productos, categorías, promos, pedidos, ajustes
+    actions.ts             server actions del admin (validación con Zod + chequeo de rol)
+components/
+  storefront/              componentes de la tienda
+  admin/                   formularios y widgets del panel
+lib/
+  catalog.ts               carga del catálogo con fallback a seed
+  seed-data.ts             datos de ejemplo
+  supabase/                clientes (server, browser, service role, middleware)
+  whatsapp.ts              mensaje del pedido
+supabase/migrations/       esquema, RLS, función place_order, bucket de imágenes
+scripts/seed.ts            carga inicial de datos
+middleware.ts              protege /admin
+```
+
+## Cómo funciona el pedido
+
+1. El cliente completa nombre, correo, teléfono y dirección.
+2. `placeOrder` llama a la función Postgres `place_order`, que toma los precios desde la base, valida y descuenta stock, y guarda `orders` + `order_items` en una sola transacción.
+3. Se abre WhatsApp al número configurado en *Ajustes* con el resumen del pedido. El pago se coordina por ese chat.
+4. En `/admin/pedidos` se cambia el estado (pendiente → pagado → enviado → entregado).
+
+No se capturan datos de tarjeta en ningún punto.
+
+## Scripts
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | servidor de desarrollo en `http://localhost:3000` |
+| `npm run build` | build de producción |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run seed` | carga categorías, productos, promos y ajustes iniciales |

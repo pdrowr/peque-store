@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { AdminNav } from "@/components/admin/AdminNav";
+import { requireAdmin } from "@/lib/admin";
+import { hasSupabase } from "@/lib/supabase/env";
+
+export const metadata = { title: "LA MORE · Admin" };
+export const dynamic = "force-dynamic";
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  if (!hasSupabase()) {
+    return (
+      <div className="adm-login">
+        <div className="adm-login-card">
+          <Link href="/" className="logo">LA<span className="dot"></span>MORE</Link>
+          <h1>Panel de administración</h1>
+          <div className="adm-alert">
+            Supabase no está configurado. Copia <code>.env.example</code> a <code>.env.local</code>, completa las variables y reinicia el servidor.
+          </div>
+          <Link href="/" className="adm-back">← Volver a la tienda</Link>
+        </div>
+      </div>
+    );
+  }
+  const user = await requireAdmin();
+  return (
+    <div className="adm-shell">
+      <AdminNav email={user.email} />
+      <main className="adm-main">{children}</main>
+    </div>
+  );
+}

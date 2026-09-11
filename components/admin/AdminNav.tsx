@@ -1,0 +1,38 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const ITEMS = [
+  { href: "/admin", label: "Resumen", icon: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" },
+  { href: "/admin/productos", label: "Productos", icon: "M8 4 4 7l2 3 2-1v8h8v-8l2 1 2-3-4-3-2 2H10z" },
+  { href: "/admin/categorias", label: "Categorías", icon: "M4 6h16M4 12h16M4 18h10" },
+  { href: "/admin/promos", label: "Promos", icon: "M13 2 4 14h7l-2 8 11-13h-7z" },
+  { href: "/admin/pedidos", label: "Pedidos", icon: "M6 8h12l1 12H5zM9 8c0-2 1-3 3-3s3 1 3 3" },
+  { href: "/admin/ajustes", label: "Ajustes", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.4 3.1a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 3.1h5l.4-3.1a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z" },
+];
+
+export function AdminNav({ email }: { email: string }) {
+  const pathname = usePathname();
+  const isOn = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+  return (
+    <aside className="adm-side">
+      <Link href="/" className="logo">LA<span className="dot"></span>MORE</Link>
+      <span className="adm-tag">Admin</span>
+      <nav className="explore-nav">
+        {ITEMS.map((it) => (
+          <Link key={it.href} href={it.href} className={`exp-item ${isOn(it.href) ? "on" : ""}`}>
+            <span className="exp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"><path d={it.icon} /></svg></span>
+            {it.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="adm-user">
+        <span className="user-av">{email.charAt(0).toUpperCase()}</span>
+        <span className="adm-user-mail" title={email}>{email}</span>
+        <form action="/admin/auth/signout" method="post"><button type="submit" className="adm-link-btn">Salir</button></form>
+      </div>
+      <Link href="/" className="adm-back">← Ver tienda</Link>
+    </aside>
+  );
+}
