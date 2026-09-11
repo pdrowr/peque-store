@@ -1,4 +1,4 @@
-import { CLP } from "@/lib/format";
+import { USD } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { ProductImage } from "./ProductImage";
 
@@ -30,7 +30,7 @@ export function SearchOverlay({ open, query, onQuery, results, onOpen, onClose }
             <button className="search-row" key={p.id} onClick={() => onOpen(p)}>
               <ProductImage kind={p.kind} tone={p.tone} image={p.images[0]} style={{ width: 48, height: 54, borderRadius: 10 }} iconScale={0.8} />
               <div className="sr-info"><span>{p.name}</span><small>{p.brand}</small></div>
-              <span className="sr-price">{CLP(p.price)}</span>
+              <span className="sr-price">{USD(p.price)}</span>
             </button>
           ))}
         </div>

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
+import { roundMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_STATUSES } from "@/lib/types";
 
@@ -53,8 +54,8 @@ const productSchema = z.object({
   gender: z.enum(["women", "men", "unisex"]),
   category_id: z.string().min(1),
   icon_kind: z.string().min(1),
-  price: numberField.pipe(z.number().int().min(0)),
-  was: optionalNumber.pipe(z.number().int().min(0).nullable()),
+  price: numberField.pipe(z.number().min(0)).transform(roundMoney),
+  was: optionalNumber.pipe(z.number().min(0).nullable()).transform((v) => (v == null ? null : roundMoney(v))),
   tone: hex,
   badge: z.string().trim().max(20).transform((v) => v || null),
   colors: z.string().transform(splitList).pipe(z.array(hex).max(12)),
@@ -293,8 +294,8 @@ export async function updateOrderStatus(id: string, status: string) {
 const settingsSchema = z.object({
   store_name: z.string().trim().min(1).max(60),
   whatsapp_number: z.string().trim().regex(/^\d{8,15}$/, "solo dígitos con código de país, ej. 56912345678"),
-  shipping_cost: numberField.pipe(z.number().int().min(0)),
-  free_shipping_from: numberField.pipe(z.number().int().min(0)),
+  shipping_cost: numberField.pipe(z.number().min(0)).transform(roundMoney),
+  free_shipping_from: numberField.pipe(z.number().min(0)).transform(roundMoney),
 });
 
 export async function saveSettings(_: ActionState, formData: FormData): Promise<ActionState> {

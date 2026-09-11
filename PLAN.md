@@ -41,7 +41,7 @@ settings        key text pk, value text   (whatsapp_number, shipping_cost, free_
 ```
 
 Decisiones:
-- Precios en enteros CLP, igual que hoy.
+- Precios en USD (`numeric(10,2)`). Decisión del 2026-09-11; el prototipo original usaba CLP.
 - `colors` y `sizes` como arrays de texto. No hay stock por variante en el diseño actual, así que no se modela `variants`.
 - `icon_kind` se mantiene para que los productos sin foto sigan mostrando el line-art actual.
 - Los datos de tarjeta del checkout **no se guardan**. Ver fase 5.

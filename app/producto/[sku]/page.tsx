@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Storefront } from "@/components/storefront/Storefront";
 import { getCatalog } from "@/lib/catalog";
-import { CLP } from "@/lib/format";
+import { USD } from "@/lib/format";
 
 export const revalidate = 60;
 
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!p) return { title: "Producto no encontrado · Peque Shop" };
   return {
     title: `${p.name} · Peque Shop`,
-    description: `${p.brand} · ${CLP(p.price)}. ${p.desc}`,
+    description: `${p.brand} · ${USD(p.price)}. ${p.desc}`,
     openGraph: p.images[0] ? { images: [p.images[0]] } : undefined,
   };
 }

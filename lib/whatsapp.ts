@@ -1,4 +1,4 @@
-import { CLP } from "./format";
+import { USD } from "./format";
 
 type WaItem = { name: string; color: string; size: string; qty: number; unitPrice: number };
 type WaOrder = {
@@ -19,12 +19,12 @@ export function buildWhatsappUrl(storeNumber: string, storeName: string, order: 
     `Hola ${storeName}! Quiero confirmar mi pedido *#${order.number}*`,
     "",
     ...order.items.map(
-      (it) => `• ${it.qty} × ${it.name} (talla ${it.size}, color ${it.color}) · ${CLP(it.unitPrice * it.qty)}`
+      (it) => `• ${it.qty} × ${it.name} (talla ${it.size}, color ${it.color}) · ${USD(it.unitPrice * it.qty)}`
     ),
     "",
-    `Subtotal: ${CLP(order.subtotal)}`,
-    `Envío: ${order.shipping === 0 ? "Gratis" : CLP(order.shipping)}`,
-    `*Total: ${CLP(order.total)}*`,
+    `Subtotal: ${USD(order.subtotal)}`,
+    `Envío: ${order.shipping === 0 ? "Gratis" : USD(order.shipping)}`,
+    `*Total: ${USD(order.total)}*`,
     "",
     `Nombre: ${order.customerName}`,
   ];

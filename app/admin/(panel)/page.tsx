@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CLP, formatDate } from "@/lib/format";
+import { USD, formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { OrderRow } from "@/lib/types";
 
@@ -48,7 +48,7 @@ export default async function AdminHome() {
                   <tr key={o.id}>
                     <td><Link href={`/admin/pedidos/${o.id}`}>#{o.number}</Link></td>
                     <td>{o.customer_name}</td>
-                    <td>{CLP(o.total)}</td>
+                    <td>{USD(o.total)}</td>
                     <td><span className={`adm-status ${o.status}`}>{o.status}</span></td>
                     <td className="adm-muted">{formatDate(o.created_at)}</td>
                   </tr>

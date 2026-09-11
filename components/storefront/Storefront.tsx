@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/Logo";
 import type { PlaceOrderResult } from "@/app/checkout/actions";
-import { CLP } from "@/lib/format";
+import { USD } from "@/lib/format";
 import { iconPath } from "@/lib/icons";
 import type { CartItem, Catalog, Product } from "@/lib/types";
 import { CartDrawer, cartSubtotal } from "./CartDrawer";
@@ -229,8 +229,8 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
                         <label className="sf-toggle"><input type="checkbox" checked={onlySale} onChange={(e) => setOnlySale(e.target.checked)} /><span></span></label>
                       </div>
                       <div className="fp-label">Precio máximo</div>
-                      {[0, 30000, 50000, 80000].map((v) => (
-                        <button key={v} className={maxPrice === v ? "on" : ""} onClick={() => setMaxPrice(v)}>{v === 0 ? "Sin límite" : "Hasta " + CLP(v)}</button>
+                      {[0, 25, 50, 100].map((v) => (
+                        <button key={v} className={maxPrice === v ? "on" : ""} onClick={() => setMaxPrice(v)}>{v === 0 ? "Sin límite" : "Hasta " + USD(v)}</button>
                       ))}
                       <button className="fp-clear" onClick={() => { setOnlySale(false); setMaxPrice(0); setFilterOpen(false); }}>Limpiar filtros</button>
                     </div>

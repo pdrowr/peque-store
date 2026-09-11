@@ -1,4 +1,4 @@
-import { CLP } from "@/lib/format";
+import { USD } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { HeartButton } from "./HeartButton";
 import { ProductImage } from "./ProductImage";
@@ -32,8 +32,8 @@ export function ProductCard({ p, layout, fav, onFav, onOpen }: Props) {
         </div>
         <div className="pcard-foot">
           <div className="pcard-price">
-            <span className="now">{CLP(p.price)}</span>
-            {p.was && <span className="was">{CLP(p.was)}</span>}
+            <span className="now">{USD(p.price)}</span>
+            {p.was && <span className="was">{USD(p.was)}</span>}
           </div>
           {list && <button className="btn-mini" onClick={(e) => { e.stopPropagation(); onOpen(p); }}>Ver</button>}
         </div>

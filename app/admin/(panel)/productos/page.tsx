@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ProductImage } from "@/components/storefront/ProductImage";
 import { ProductRowActions } from "@/components/admin/ProductRowActions";
 import { PRODUCT_SELECT } from "@/lib/catalog";
-import { CLP } from "@/lib/format";
+import { USD } from "@/lib/format";
 import { toProduct } from "@/lib/mappers";
 import { createClient } from "@/lib/supabase/server";
 import type { ProductRow } from "@/lib/types";
@@ -57,7 +57,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                   <td><Link href={`/admin/productos/${p.id}`} className="adm-strong">{p.name}</Link><br /><small className="adm-muted">{p.brand} · {p.gender}</small></td>
                   <td className="adm-mono">{p.sku}</td>
                   <td>{cats?.find((c) => c.id === p.cat)?.label ?? p.cat}</td>
-                  <td>{CLP(p.price)}{p.was && <><br /><small className="adm-muted" style={{ textDecoration: "line-through" }}>{CLP(p.was)}</small></>}</td>
+                  <td>{USD(p.price)}{p.was && <><br /><small className="adm-muted" style={{ textDecoration: "line-through" }}>{USD(p.was)}</small></>}</td>
                   <td><span className={`adm-stock ${p.stock === 0 ? "out" : p.stock <= 5 ? "low" : ""}`}>{p.stock}</span></td>
                   <td><span className={`adm-status ${p.active ? "activo" : "inactivo"}`}>{p.active ? "Activo" : "Inactivo"}</span></td>
                   <td><ProductRowActions id={p.id} name={p.name} active={p.active} /></td>

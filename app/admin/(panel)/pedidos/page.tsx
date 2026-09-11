@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CLP, formatDate } from "@/lib/format";
+import { USD, formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { ORDER_STATUSES, type OrderRow } from "@/lib/types";
 
@@ -35,7 +35,7 @@ export default async function OrdersPage({ searchParams }: Props) {
                   <td><Link href={`/admin/pedidos/${o.id}`} className="adm-strong">#{o.number}</Link></td>
                   <td>{o.customer_name}{o.note && <><br /><small className="adm-muted">{o.note}</small></>}</td>
                   <td><small>{o.phone || o.email || <span className="adm-muted">Por WhatsApp</span>}</small></td>
-                  <td>{CLP(o.total)}</td>
+                  <td>{USD(o.total)}</td>
                   <td><span className={`adm-status ${o.status}`}>{o.status}</span></td>
                   <td className="adm-muted">{formatDate(o.created_at)}</td>
                 </tr>

@@ -1,4 +1,4 @@
-import { CLP } from "@/lib/format";
+import { USD } from "@/lib/format";
 import type { CartItem } from "@/lib/types";
 import { ProductImage } from "./ProductImage";
 
@@ -48,7 +48,7 @@ export function CartDrawer({ open, items, shipping, onClose, onQty, onRemove, on
                         <span>{it.qty}</span>
                         <button onClick={() => onQty(it.key, 1)}>+</button>
                       </div>
-                      <span className="ci-price">{CLP(it.price * it.qty)}</span>
+                      <span className="ci-price">{USD(it.price * it.qty)}</span>
                     </div>
                   </div>
                   <button className="ci-remove" onClick={() => onRemove(it.key)} aria-label="Quitar">
@@ -58,9 +58,9 @@ export function CartDrawer({ open, items, shipping, onClose, onQty, onRemove, on
               ))}
             </div>
             <footer className="cart-foot">
-              <div className="cart-line"><span>Subtotal</span><span>{CLP(subtotal)}</span></div>
-              <div className="cart-line"><span>Envío</span><span>{shipping === 0 ? "Gratis" : CLP(shipping)}</span></div>
-              <div className="cart-line total"><span>Total</span><span>{CLP(subtotal + shipping)}</span></div>
+              <div className="cart-line"><span>Subtotal</span><span>{USD(subtotal)}</span></div>
+              <div className="cart-line"><span>Envío</span><span>{shipping === 0 ? "Gratis" : USD(shipping)}</span></div>
+              <div className="cart-line total"><span>Total</span><span>{USD(subtotal + shipping)}</span></div>
               <button className="btn-primary big" onClick={onCheckout}>Finalizar pedido</button>
             </footer>
           </>

@@ -60,8 +60,8 @@ export function ProductForm({ categories, product, images = [] }: Props) {
 
         <h2>Precio y stock</h2>
         <div className="form-grid three">
-          <div className="fld"><label>Precio (CLP)</label><input name="price" type="number" min={0} step={10} required defaultValue={product?.price ?? ""} /></div>
-          <div className="fld"><label>Precio anterior</label><input name="was" type="number" min={0} step={10} defaultValue={product?.was ?? ""} placeholder="Opcional" /></div>
+          <div className="fld"><label>Precio (USD)</label><input name="price" type="number" min={0} step={0.01} inputMode="decimal" required defaultValue={product?.price ?? ""} placeholder="19.99" /></div>
+          <div className="fld"><label>Precio anterior (USD)</label><input name="was" type="number" min={0} step={0.01} inputMode="decimal" defaultValue={product?.was ?? ""} placeholder="Opcional" /></div>
           <div className="fld"><label>Badge</label><input name="badge" defaultValue={product?.badge ?? ""} placeholder="-30% · Nuevo" /></div>
           <div className="fld"><label>Stock</label><input name="stock" type="number" min={0} required defaultValue={product?.stock ?? 0} /></div>
           <div className="fld"><label>Rating (0-5)</label><input name="rating" type="number" min={0} max={5} step={0.1} defaultValue={product?.rating ?? 5} /></div>

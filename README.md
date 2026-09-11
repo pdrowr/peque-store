@@ -33,7 +33,7 @@ y completa `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABA
    update public.settings set value = 'uno@correo.cl,otro@correo.cl' where key = 'admin_emails';
    ```
    Si el usuario ya existía, además: `update public.profiles set role = 'admin' where email = 'otro@correo.cl';`
-6. Ejecuta `supabase/migrations/20260911000005_optional_customer_fields.sql`.
+6. Ejecuta `supabase/migrations/20260911000005_optional_customer_fields.sql` y `supabase/migrations/20260911000006_usd_prices.sql`.
 7. Entra a `/admin/login`, pide el enlace mágico con tu correo y ábrelo.
 
 ## Desplegar en Vercel

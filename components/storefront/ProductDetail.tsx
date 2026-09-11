@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CLP } from "@/lib/format";
+import { USD } from "@/lib/format";
 import type { Product, Settings } from "@/lib/types";
 import { HeartButton } from "./HeartButton";
 import { badgeClass } from "./ProductCard";
@@ -70,8 +70,8 @@ export function ProductDetail({ p, fav, settings, onFav, onAdd, onBack, related,
             <span>{p.rating} · {p.reviews} reseñas</span>
           </div>
           <div className="pdp-price">
-            <span className="now">{CLP(p.price)}</span>
-            {p.was && (<><span className="was">{CLP(p.was)}</span>{p.badge && <span className="save">{p.badge}</span>}</>)}
+            <span className="now">{USD(p.price)}</span>
+            {p.was && (<><span className="was">{USD(p.was)}</span>{p.badge && <span className="save">{p.badge}</span>}</>)}
           </div>
           <p className="pdp-desc">{p.desc}</p>
 
@@ -104,13 +104,13 @@ export function ProductDetail({ p, fav, settings, onFav, onAdd, onBack, related,
               <button onClick={() => setQty((q) => Math.min(p.stock || 1, q + 1))}>+</button>
             </div>
             <button className={`btn-primary big ${added ? "ok" : ""}`} onClick={add} disabled={outOfStock} style={outOfStock ? { opacity: 0.5, cursor: "not-allowed" } : undefined}>
-              {outOfStock ? "Sin stock" : added ? "✓ Agregado al carrito" : `Agregar · ${CLP(p.price * qty)}`}
+              {outOfStock ? "Sin stock" : added ? "✓ Agregado al carrito" : `Agregar · ${USD(p.price * qty)}`}
             </button>
             <HeartButton active={fav} onClick={() => onFav(p.id)} className="big" />
           </div>
 
           <ul className="pdp-perks">
-            <li>Envío gratis sobre {CLP(settings.freeShippingFrom)}</li>
+            <li>Envío gratis sobre {USD(settings.freeShippingFrom)}</li>
             <li>Cambios y devoluciones en 30 días</li>
             <li>{p.stock > 0 ? `${p.stock} unidades disponibles` : "Sin stock"}</li>
           </ul>
@@ -125,7 +125,7 @@ export function ProductDetail({ p, fav, settings, onFav, onAdd, onBack, related,
               <article className="rel-card" key={r.id} onClick={() => onOpen(r)}>
                 <ProductImage kind={r.kind} tone={r.tone} image={r.images[0]} alt={r.name} />
                 <span className="rel-name">{r.name}</span>
-                <span className="rel-price">{CLP(r.price)}</span>
+                <span className="rel-price">{USD(r.price)}</span>
               </article>
             ))}
           </div>

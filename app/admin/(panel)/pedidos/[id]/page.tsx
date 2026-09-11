@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
-import { CLP, formatDate } from "@/lib/format";
+import { USD, formatDate } from "@/lib/format";
 import { toOrder, toSettings } from "@/lib/mappers";
 import { SEED_SETTINGS } from "@/lib/seed-data";
 import { createClient } from "@/lib/supabase/server";
@@ -44,16 +44,16 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                   <td>{it.productId ? <Link href={`/admin/productos/${it.productId}`} className="adm-strong">{it.name}</Link> : it.name}<br /><small className="adm-muted adm-mono">{it.sku}</small></td>
                   <td><span className="ci-attr">Talla {it.size} · <i className="ci-dot" style={{ background: it.color }} /></span></td>
                   <td>{it.qty}</td>
-                  <td>{CLP(it.unitPrice)}</td>
-                  <td>{CLP(it.unitPrice * it.qty)}</td>
+                  <td>{USD(it.unitPrice)}</td>
+                  <td>{USD(it.unitPrice * it.qty)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <div className="adm-totals">
-            <div className="cart-line"><span>Subtotal</span><span>{CLP(order.subtotal)}</span></div>
-            <div className="cart-line"><span>Envío</span><span>{order.shipping === 0 ? "Gratis" : CLP(order.shipping)}</span></div>
-            <div className="cart-line total"><span>Total</span><span>{CLP(order.total)}</span></div>
+            <div className="cart-line"><span>Subtotal</span><span>{USD(order.subtotal)}</span></div>
+            <div className="cart-line"><span>Envío</span><span>{order.shipping === 0 ? "Gratis" : USD(order.shipping)}</span></div>
+            <div className="cart-line total"><span>Total</span><span>{USD(order.total)}</span></div>
           </div>
         </section>
         <aside className="adm-stack">

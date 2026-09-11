@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { placeOrder, type PlaceOrderResult } from "@/app/checkout/actions";
-import { CLP } from "@/lib/format";
+import { USD } from "@/lib/format";
 import type { CartItem } from "@/lib/types";
 import { cartSubtotal } from "./CartDrawer";
 import { ProductImage } from "./ProductImage";
@@ -91,7 +91,7 @@ export function Checkout({ items, shipping, onBack, onPlaced }: Props) {
 
           <div className="checkout-nav">
             <button className="btn-primary big" onClick={submit} disabled={pending}>
-              {pending ? "Guardando pedido…" : `Confirmar por WhatsApp · ${CLP(subtotal + shipping)}`}
+              {pending ? "Guardando pedido…" : `Confirmar por WhatsApp · ${USD(subtotal + shipping)}`}
             </button>
           </div>
         </div>
@@ -103,13 +103,13 @@ export function Checkout({ items, shipping, onBack, onPlaced }: Props) {
               <div className="sum-item" key={it.key}>
                 <ProductImage kind={it.kind} tone={it.tone} image={it.image} style={{ width: 52, height: 58, borderRadius: 10, flex: "0 0 auto" }} iconScale={0.8} />
                 <div className="sum-item-info"><span>{it.name}</span><small>Talla {it.size} · x{it.qty}</small></div>
-                <span className="sum-item-price">{CLP(it.price * it.qty)}</span>
+                <span className="sum-item-price">{USD(it.price * it.qty)}</span>
               </div>
             ))}
           </div>
-          <div className="cart-line"><span>Subtotal</span><span>{CLP(subtotal)}</span></div>
-          <div className="cart-line"><span>Envío</span><span>{shipping === 0 ? "Gratis" : CLP(shipping)}</span></div>
-          <div className="cart-line total"><span>Total</span><span>{CLP(subtotal + shipping)}</span></div>
+          <div className="cart-line"><span>Subtotal</span><span>{USD(subtotal)}</span></div>
+          <div className="cart-line"><span>Envío</span><span>{shipping === 0 ? "Gratis" : USD(shipping)}</span></div>
+          <div className="cart-line total"><span>Total</span><span>{USD(subtotal + shipping)}</span></div>
         </aside>
       </div>
     </div>
