@@ -30,6 +30,7 @@ export function ProductForm({ categories, product, images = [] }: Props) {
   const [tone, setTone] = useState(product?.tone ?? TONES[0]);
   const [kind, setKind] = useState(product?.icon_kind ?? "tshirt");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const defaultCategory = categories.find((c) => /shein/i.test(c.id + " " + c.label))?.id ?? categories[0]?.id;
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
   const router = useRouter();
@@ -51,10 +52,10 @@ export function ProductForm({ categories, product, images = [] }: Props) {
         <div className="form-grid">
           <div className="fld wide"><label>Nombre</label><input name="name" required defaultValue={product?.name ?? ""} placeholder="Parka acolchada Winter" /></div>
           <div className="fld"><label>SKU</label><input name="sku" required defaultValue={product?.sku ?? ""} placeholder="LM-COAT-001" /></div>
-          <div className="fld"><label>Marca</label><input name="brand" required defaultValue={product?.brand ?? "LA MORE Studio"} /></div>
+          <div className="fld"><label>Marca</label><input name="brand" required defaultValue={product?.brand ?? "Shein"} /></div>
           <div className="fld">
             <label>Categoría</label>
-            <select name="category_id" defaultValue={product?.category_id ?? categories[0]?.id} className="adm-input">
+            <select name="category_id" defaultValue={product?.category_id ?? defaultCategory} className="adm-input">
               {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { USD } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { HeartButton } from "./HeartButton";
@@ -24,6 +24,20 @@ export function ProductDetail({ p, fav, onFav, onAdd, onBack, related, onOpen }:
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [imgIndex, setImgIndex] = useState(0);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const hasPhotos = p.images.length > 0;
+
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoomOpen(false);
+      if (e.key === "ArrowRight") setImgIndex((i) => (i + 1) % p.images.length);
+      if (e.key === "ArrowLeft") setImgIndex((i) => (i - 1 + p.images.length) % p.images.length);
+    };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [zoomOpen, p.images.length]);
 
   const gallery: { image: string | null; tone: string }[] =
     p.images.length > 0
@@ -48,9 +62,15 @@ export function ProductDetail({ p, fav, onFav, onAdd, onBack, related, onOpen }:
 
       <div className="pdp-grid">
         <div className="pdp-gallery">
-          <div className="pdp-main">
+          <div className={`pdp-main ${hasPhotos ? "zoomable" : ""}`} onClick={() => hasPhotos && setZoomOpen(true)} role={hasPhotos ? "button" : undefined} aria-label={hasPhotos ? "Ampliar imagen" : undefined}>
             <ProductImage kind={p.kind} tone={main.tone} image={main.image} iconScale={1.15} alt={p.name} />
             {p.badge && <span className={badgeClass(p.badge)}>{p.badge}</span>}
+            {hasPhotos && (
+              <span className="zoom-hint" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5M11 8v6M8 11h6" /></svg>
+                Ver completa
+              </span>
+            )}
           </div>
           <div className="pdp-thumbs">
             {gallery.map((g, i) => (
@@ -113,6 +133,27 @@ export function ProductDetail({ p, fav, onFav, onAdd, onBack, related, onOpen }:
           </ul>
         </div>
       </div>
+
+      {zoomOpen && hasPhotos && (
+        <div className="lightbox" onClick={() => setZoomOpen(false)} role="dialog" aria-modal="true" aria-label={`Imagen de ${p.name}`}>
+          <button className="lightbox-close" onClick={() => setZoomOpen(false)} aria-label="Cerrar">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+          {p.images.length > 1 && (
+            <button className="lightbox-nav prev" onClick={(e) => { e.stopPropagation(); setImgIndex((i) => (i - 1 + p.images.length) % p.images.length); }} aria-label="Anterior">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.images[imgIndex] ?? p.images[0]} alt={p.name} className="lightbox-img" onClick={(e) => e.stopPropagation()} />
+          {p.images.length > 1 && (
+            <button className="lightbox-nav next" onClick={(e) => { e.stopPropagation(); setImgIndex((i) => (i + 1) % p.images.length); }} aria-label="Siguiente">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+            </button>
+          )}
+          {p.images.length > 1 && <span className="lightbox-count">{imgIndex + 1} / {p.images.length}</span>}
+        </div>
+      )}
 
       {related.length > 0 && (
         <div className="pdp-related">
