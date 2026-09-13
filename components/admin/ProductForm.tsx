@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { deleteProduct, saveProduct, type ActionState } from "@/app/admin/actions";
 import { ICON_KINDS, iconPath } from "@/lib/icons";
 import type { ProductRow } from "@/lib/types";
@@ -17,7 +17,16 @@ type Props = {
 const TONES = ["#E7DAF7", "#CFE9EC", "#E3E7D6", "#F6D9C7", "#EFE9DD", "#F8C6DC", "#FBE08A", "#E6E6EA", "#BDEAF2", "#E2D4F4"];
 
 export function ProductForm({ categories, product, images = [] }: Props) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveProduct, { ok: false });
+  const [state, setState] = useState<ActionState>({ ok: false });
+  const [pending, startSave] = useTransition();
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    startSave(async () => {
+      const result = await saveProduct(state, formData);
+      setState(result);
+    });
+  };
   const [tone, setTone] = useState(product?.tone ?? TONES[0]);
   const [kind, setKind] = useState(product?.icon_kind ?? "tshirt");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -36,7 +45,7 @@ export function ProductForm({ categories, product, images = [] }: Props) {
 
   return (
     <div className="adm-two form">
-      <form action={action} className="adm-panel adm-form">
+      <form onSubmit={onSubmit} className="adm-panel adm-form">
         {product && <input type="hidden" name="id" value={product.id} />}
         <h2>Datos básicos</h2>
         <div className="form-grid">

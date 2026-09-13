@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { USD } from "@/lib/format";
-import type { Product, Settings } from "@/lib/types";
+import type { Product } from "@/lib/types";
 import { HeartButton } from "./HeartButton";
 import { badgeClass } from "./ProductCard";
 import { ProductImage } from "./ProductImage";
@@ -11,7 +11,6 @@ import { Stars } from "./Stars";
 type Props = {
   p: Product;
   fav: boolean;
-  settings: Settings;
   onFav: (id: string) => void;
   onAdd: (p: Product, sel: { color: string; size: string; qty: number }) => void;
   onBack: () => void;
@@ -19,7 +18,7 @@ type Props = {
   onOpen: (p: Product) => void;
 };
 
-export function ProductDetail({ p, fav, settings, onFav, onAdd, onBack, related, onOpen }: Props) {
+export function ProductDetail({ p, fav, onFav, onAdd, onBack, related, onOpen }: Props) {
   const [color, setColor] = useState(p.colors[0] ?? "#1E1C28");
   const [size, setSize] = useState(p.sizes[0] ?? "Única");
   const [qty, setQty] = useState(1);
@@ -110,8 +109,6 @@ export function ProductDetail({ p, fav, settings, onFav, onAdd, onBack, related,
           </div>
 
           <ul className="pdp-perks">
-            <li>Envío gratis sobre {USD(settings.freeShippingFrom)}</li>
-            <li>Cambios y devoluciones en 30 días</li>
             <li>{p.stock > 0 ? `${p.stock} unidades disponibles` : "Sin stock"}</li>
           </ul>
         </div>

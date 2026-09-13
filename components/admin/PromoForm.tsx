@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState, useTransition } from "react";
 import { deletePromo, savePromo, type ActionState } from "@/app/admin/actions";
 import { PromoBanner } from "@/components/storefront/PromoBanner";
 import { ICON_KINDS, iconPath } from "@/lib/icons";
@@ -13,7 +13,16 @@ const PALETTE: { bg: string; fg: string }[] = [
 ];
 
 export function PromoForm({ promo }: { promo?: PromoRow }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(savePromo, { ok: false });
+  const [state, setState] = useState<ActionState>({ ok: false });
+  const [pending, startSave] = useTransition();
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    startSave(async () => {
+      const result = await savePromo(state, formData);
+      setState(result);
+    });
+  };
   const [title, setTitle] = useState(promo?.title ?? "Nueva promo");
   const [subtitle, setSubtitle] = useState(promo?.subtitle ?? "");
   const [bg, setBg] = useState(promo?.bg ?? PALETTE[0].bg);
@@ -36,7 +45,7 @@ export function PromoForm({ promo }: { promo?: PromoRow }) {
 
   return (
     <div className="adm-two form">
-      <form action={action} className="adm-panel adm-form">
+      <form onSubmit={onSubmit} className="adm-panel adm-form">
         {promo && <input type="hidden" name="original_id" value={promo.id} />}
         <div className="form-grid">
           <div className="fld"><label>Id (slug)</label><input name="id" required defaultValue={promo?.id ?? ""} pattern="[a-z0-9-]+" placeholder="invierno-2026" /></div>

@@ -16,7 +16,6 @@ import { PromoBanner } from "./PromoBanner";
 import { SearchOverlay } from "./SearchOverlay";
 
 type View = "catalog" | "product" | "checkout" | "confirm";
-type Gender = "women" | "men";
 type SortId = "rel" | "price-asc" | "price-desc" | "rating";
 
 const SORTS: { id: SortId; label: string }[] = [
@@ -52,13 +51,9 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
   const { products, categories, promos, settings } = catalog;
   const [view, setView] = useState<View>(initialProduct ? "product" : "catalog");
   const [current, setCurrent] = useState<Product | null>(initialProduct);
-  const [gender, setGender] = useState<Gender>("women");
   const [category, setCategory] = useState(categories[0]?.id ?? "new");
   const [sort, setSort] = useState<SortId>("rel");
   const [sortOpen, setSortOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [onlySale, setOnlySale] = useState(false);
-  const [maxPrice, setMaxPrice] = useState(0);
   const [favs, setFavs] = useState<Set<string>>(new Set());
   const [cart, setCart] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -94,17 +89,13 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
   const firstCategory = categories[0]?.id;
   const filtered = useMemo(() => {
     let list = products.slice();
-    if (category === firstCategory || category === "new") list = list.filter((p) => p.gender === gender || p.gender === "unisex");
-    else if (category === "inspiration") { /* show all */ }
-    else list = list.filter((p) => p.cat === category && (p.gender === gender || p.gender === "unisex"));
-    if (onlySale) list = list.filter((p) => p.was);
-    if (maxPrice > 0) list = list.filter((p) => p.price <= maxPrice);
+    if (category === firstCategory || category === "new" || category === "inspiration") { /* all products */ }
+    else list = list.filter((p) => p.cat === category);
     if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
     else if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
     else if (sort === "rating") list.sort((a, b) => b.rating - a.rating);
     return list;
-  }, [products, gender, category, sort, onlySale, maxPrice, firstCategory]);
-  const activeFilters = (onlySale ? 1 : 0) + (maxPrice > 0 ? 1 : 0);
+  }, [products, category, sort, firstCategory]);
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -141,7 +132,7 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
   const subtotal = cartSubtotal(cart);
   const shipping = subtotal === 0 || subtotal >= settings.freeShippingFrom ? 0 : settings.shippingCost;
 
-  const showPromos = (category === firstCategory || category === "new") && sort === "rel" && activeFilters === 0;
+  const showPromos = (category === firstCategory || category === "new") && sort === "rel";
   const promoAt = new Map(promos.map((pr) => [pr.gridPosition, pr]));
   const tiles: ({ promo: typeof promos[number]; k: string } | { product: Product; k: string })[] = [];
   filtered.forEach((p, i) => {
@@ -201,10 +192,6 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
                 {catLabel}
               </h1>
               <div className="cat-tools">
-                <div className="seg">
-                  <button className={gender === "women" ? "on" : ""} onClick={() => setGender("women")}>Women</button>
-                  <button className={gender === "men" ? "on" : ""} onClick={() => setGender("men")}>Men</button>
-                </div>
                 <div className="sort-menu">
                   <button className="tool-pill" onClick={() => setSortOpen((o) => !o)}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 6h18M6 12h12M10 18h4" /></svg>
@@ -213,26 +200,6 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
                   {sortOpen && (
                     <div className="sort-pop">
                       {SORTS.map((s) => <button key={s.id} className={sort === s.id ? "on" : ""} onClick={() => { setSort(s.id); setSortOpen(false); }}>{s.label}</button>)}
-                    </div>
-                  )}
-                </div>
-                <div className="sort-menu">
-                  <button className="tool-pill dark" onClick={() => setFilterOpen((o) => !o)}>
-                    {activeFilters > 0 && <span className="badge">{activeFilters}</span>}
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 5h18M6 12h12M10 19h4" /></svg>
-                    Filtrar
-                  </button>
-                  {filterOpen && (
-                    <div className="sort-pop filter-pop">
-                      <div className="fp-row">
-                        <span>Solo ofertas</span>
-                        <label className="sf-toggle"><input type="checkbox" checked={onlySale} onChange={(e) => setOnlySale(e.target.checked)} /><span></span></label>
-                      </div>
-                      <div className="fp-label">Precio máximo</div>
-                      {[0, 25, 50, 100].map((v) => (
-                        <button key={v} className={maxPrice === v ? "on" : ""} onClick={() => setMaxPrice(v)}>{v === 0 ? "Sin límite" : "Hasta " + USD(v)}</button>
-                      ))}
-                      <button className="fp-clear" onClick={() => { setOnlySale(false); setMaxPrice(0); setFilterOpen(false); }}>Limpiar filtros</button>
                     </div>
                   )}
                 </div>
@@ -258,7 +225,6 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
             key={current.id}
             p={current}
             fav={favs.has(current.id)}
-            settings={settings}
             onFav={toggleFav}
             onAdd={addToCart}
             onBack={goHome}
