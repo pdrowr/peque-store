@@ -13,7 +13,7 @@ export default async function CategoriesPage() {
   return (
     <>
       <header className="adm-head"><h1>Categorías</h1></header>
-      <p className="adm-muted adm-intro">La primera categoría de la lista actúa como &quot;New In&quot; y muestra todos los productos del género elegido. La categoría con id <code>inspiration</code> muestra todo el catálogo.</p>
+      <p className="adm-muted adm-intro">La tienda muestra siempre una entrada &quot;Todos&quot; con el catálogo completo; cada categoría de esta lista filtra solo sus productos. El orden de aquí es el del menú de la tienda.</p>
       <CategoryManager categories={(cats ?? []) as CategoryRow[]} usage={usage} />
     </>
   );

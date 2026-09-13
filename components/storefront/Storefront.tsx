@@ -25,6 +25,7 @@ const SORTS: { id: SortId; label: string }[] = [
   { id: "rating", label: "Mejor valorados" },
 ];
 
+const ALL = "__all__";
 const FAVS_KEY = "lamore:favs";
 const CART_KEY = "lamore:cart";
 
@@ -51,7 +52,7 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
   const { products, categories, promos, settings } = catalog;
   const [view, setView] = useState<View>(initialProduct ? "product" : "catalog");
   const [current, setCurrent] = useState<Product | null>(initialProduct);
-  const [category, setCategory] = useState(categories[0]?.id ?? "new");
+  const [category, setCategory] = useState(ALL);
   const [sort, setSort] = useState<SortId>("rel");
   const [sortOpen, setSortOpen] = useState(false);
   const [favs, setFavs] = useState<Set<string>>(new Set());
@@ -86,16 +87,14 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
   const toggleFav = (id: string) =>
     setFavs((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
-  const firstCategory = categories[0]?.id;
   const filtered = useMemo(() => {
     let list = products.slice();
-    if (category === firstCategory || category === "new" || category === "inspiration") { /* all products */ }
-    else list = list.filter((p) => p.cat === category);
+    if (category !== ALL) list = list.filter((p) => p.cat === category);
     if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
     else if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
     else if (sort === "rating") list.sort((a, b) => b.rating - a.rating);
     return list;
-  }, [products, category, sort, firstCategory]);
+  }, [products, category, sort]);
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -105,6 +104,7 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
 
   const goHome = () => {
     setView("catalog");
+    setCategory(ALL);
     setCurrent(null);
     if (window.location.pathname !== "/") window.history.pushState(null, "", "/");
     window.scrollTo(0, 0);
@@ -132,7 +132,7 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
   const subtotal = cartSubtotal(cart);
   const shipping = subtotal === 0 || subtotal >= settings.freeShippingFrom ? 0 : settings.shippingCost;
 
-  const showPromos = (category === firstCategory || category === "new") && sort === "rel";
+  const showPromos = category === ALL && sort === "rel";
   const promoAt = new Map(promos.map((pr) => [pr.gridPosition, pr]));
   const tiles: ({ promo: typeof promos[number]; k: string } | { product: Product; k: string })[] = [];
   filtered.forEach((p, i) => {
@@ -141,7 +141,7 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
     tiles.push({ product: p, k: p.id });
   });
 
-  const catLabel = categories.find((c) => c.id === category)?.label || "New In";
+  const catLabel = category === ALL ? "Todos los productos" : categories.find((c) => c.id === category)?.label || "Todos los productos";
   const initial = settings.storeName.trim().charAt(0).toUpperCase() || "L";
 
   return (
@@ -172,6 +172,10 @@ export function Storefront({ catalog, initialProduct = null }: Props) {
           <aside className="explore">
             <h2>Explore</h2>
             <nav className="explore-nav">
+              <button className={`exp-item ${category === ALL ? "on" : ""}`} onClick={() => setCategory(ALL)}>
+                <span className="exp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg></span>
+                Todos
+              </button>
               {categories.map((c) => (
                 <button key={c.id} className={`exp-item ${category === c.id ? "on" : ""}`} onClick={() => setCategory(c.id)}>
                   <span className="exp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round"><path d={iconPath(c.kind)} /></svg></span>
