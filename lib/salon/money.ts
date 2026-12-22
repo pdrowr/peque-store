@@ -1,4 +1,4 @@
-import { METHODS, type Currency, type Method } from "./types";
+import { METHODS, type Currency, type Day, type Method } from "./types";
 
 export const cents = (n: number) => Math.round(Number((n * 100).toFixed(6))) / 100;
 
@@ -28,9 +28,14 @@ export function parseAmount(raw: string): number | null {
   return toNumber(text);
 }
 
+// Rates are published with four decimals, so "948.463" is a decimal, but "1.100" is how eleven hundred is typed.
 export function parseRate(raw: string): number | null {
   const text = raw.replace(/\s/g, "");
+  if (/^\d\.\d{3}$/.test(text)) return toNumber(text.replace(".", ""));
   return text.includes(",") ? toNumber(text.replace(/\./g, "").replace(",", ".")) : toNumber(text);
 }
+
+export const rateLabel = ({ rate_kind, rate, is_custom }: Pick<Day, "rate_kind" | "rate" | "is_custom">) =>
+  `${is_custom ? "Tasa personalizada" : rate_kind === "USD" ? "Dólar BCV" : "Euro BCV"}: Bs ${formatRate(rate)}`;
 
 export const amountToInput = (n: number) => String(n).replace(".", ",");

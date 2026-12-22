@@ -25,6 +25,7 @@ function initialEntries(lines: LineOption[], visit?: Visit): Entry[] {
 export function VisitForm({ day, rate, lines, visit, onDone }: Props) {
   const [description, setDescription] = useState(visit?.description ?? "");
   const [entries, setEntries] = useState(() => initialEntries(lines, visit));
+  const [isCredit, setIsCredit] = useState(visit?.is_credit ?? false);
   const { error, setError, pending, save } = useSave();
 
   const update = (key: number, patch: Partial<Entry>) => setEntries((all) => all.map((e) => (e.key === key ? { ...e, ...patch } : e)));
@@ -47,15 +48,17 @@ export function VisitForm({ day, rate, lines, visit, onDone }: Props) {
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (filled.some((e) => !parseAmount(e.raw))) { setError("Hay un monto que no se entiende. Usa por ejemplo 15 o 9.484,64"); return; }
+    if (isCredit && filled.length === 0) { setError("Escribe cuánto queda debiendo"); return; }
     save(
       () => saveVisit({
         id: visit?.id ?? null,
         day,
         description,
+        is_credit: isCredit,
         charges: filled.map((e) => ({ line_id: e.lineId, method: e.method, amount: parseAmount(e.raw)! })),
       }),
       () => {
-        if (!visit) { setDescription(""); setEntries(initialEntries(lines)); }
+        if (!visit) { setDescription(""); setIsCredit(false); setEntries(initialEntries(lines)); }
         onDone?.();
       }
     );
@@ -87,6 +90,7 @@ export function VisitForm({ day, rate, lines, visit, onDone }: Props) {
           );
         })}
       </div>
+      <label className="adm-check"><input type="checkbox" checked={isCredit} disabled={pending} onChange={(e) => setIsCredit(e.target.checked)} /> Queda pendiente de pago</label>
       {error && <p className="fld-err">{error}</p>}
       <div className="sal-form-foot">
         <span>Total <strong>{formatUsd(total)}</strong></span>

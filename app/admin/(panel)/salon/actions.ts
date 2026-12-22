@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
 import { addDays, dayMonth, isDay, today, weekStart } from "@/lib/salon/dates";
-import { ensureDay, getWeekPayroll } from "@/lib/salon/data";
+import { ensureDay, fillMissingBcv, getWeekPayroll } from "@/lib/salon/data";
 import { cents } from "@/lib/salon/money";
 import { fetchBcvRates } from "@/lib/salon/rates";
 import { METHOD_KEYS, METHODS } from "@/lib/salon/types";
@@ -37,22 +37,25 @@ async function mutate<S extends z.ZodTypeAny>(schema: S, input: unknown, run: (s
 
 const notFound = { error: { message: "No se encontró el registro. Actualiza la página." } };
 
-const deleteFrom = async (table: "salon_visits" | "salon_expenses" | "salon_advances", id: unknown) =>
+const deleteFrom = async (table: "salon_expenses" | "salon_advances", id: unknown) =>
   mutate(uuid, id, async (supabase, rowId) => {
     const { error, count } = await supabase.from(table).delete({ count: "exact" }).eq("id", rowId);
     return error ? { error } : count ? undefined : notFound;
   });
 
-const rateSchema = z.object({ day, kind: z.enum(["USD", "EUR"]), rate: z.number({ message: "Escribe una tasa válida" }).positive("La tasa debe ser mayor a cero").max(9_999_999) });
+const rateSchema = z.object({ day, kind: z.enum(["USD", "EUR"]), rate: z.number({ message: "Escribe una tasa válida" }).positive("La tasa debe ser mayor a cero").max(9_999_999), custom: z.boolean() });
 
 export async function saveRate(input: z.input<typeof rateSchema>) {
   return mutate(rateSchema, input, async (supabase, data) => {
     const bcv = await fetchBcvRates(data.day);
-    return supabase.from("salon_days").upsert({
-      day: data.day,
-      rate_kind: data.kind,
-      rate: data.rate,
-      ...(bcv && { bcv_usd: bcv.usd, bcv_eur: bcv.eur }),
+    if (!data.custom) await fillMissingBcv(supabase);
+    return supabase.rpc("salon_set_rate", {
+      p_day: data.day,
+      p_kind: data.kind,
+      p_rate: data.rate,
+      p_custom: data.custom,
+      p_bcv_usd: bcv?.usd ?? null,
+      p_bcv_eur: bcv?.eur ?? null,
     });
   });
 }
@@ -61,26 +64,61 @@ const visitSchema = z.object({
   id: uuid.nullable(),
   day,
   description: text(160),
+  is_credit: z.boolean(),
   charges: z.array(z.object({ line_id: uuid, method, amount })).max(40),
-});
+}).refine((v) => !v.is_credit || v.charges.length > 0, "Escribe cuánto queda debiendo");
 
 export async function saveVisit(input: z.input<typeof visitSchema>) {
   return mutate(visitSchema, input, async (supabase, data) => {
     await ensureDay(supabase, data.day);
-    return supabase.rpc("salon_save_visit", { p_id: data.id, p_day: data.day, p_description: data.description, p_charges: data.charges });
+    return supabase.rpc("salon_save_visit", { p_id: data.id, p_day: data.day, p_description: data.description, p_charges: data.charges, p_is_credit: data.is_credit });
   });
 }
 
 export async function deleteVisit(id: string) {
-  return deleteFrom("salon_visits", id);
+  return mutate(uuid, id, async (supabase, rowId) => {
+    const { error, count } = await supabase.from("salon_visits").delete({ count: "exact" }).eq("id", rowId).is("settled_on", null);
+    return error ? { error } : count ? undefined : notFound;
+  });
 }
 
-const expenseSchema = z.object({ day, description: text(160), method, amount });
+const settleSchema = z.object({ id: uuid, day, method, amount });
+
+export async function settleVisit(input: z.input<typeof settleSchema>) {
+  return mutate(settleSchema, input, async (supabase, data) => {
+    const visit = await supabase.from("salon_visits").select("day").eq("id", data.id).maybeSingle();
+    if (visit.error) return visit;
+    if (!visit.data) return notFound;
+    if (data.day < visit.data.day) throw new Error("La fecha de pago no puede ser anterior al servicio.");
+    await ensureDay(supabase, data.day);
+    const { error, count } = await supabase
+      .from("salon_visits")
+      .update({ settled_on: data.day, settled_method: data.method, settled_amount: data.amount }, { count: "exact" })
+      .eq("id", data.id)
+      .eq("is_credit", true)
+      .is("settled_on", null);
+    return error ? { error } : count ? undefined : notFound;
+  });
+}
+
+export async function unsettleVisit(id: string) {
+  return mutate(uuid, id, async (supabase, rowId) => {
+    const { error, count } = await supabase
+      .from("salon_visits")
+      .update({ settled_on: null, settled_method: null, settled_amount: null }, { count: "exact" })
+      .eq("id", rowId);
+    return error ? { error } : count ? undefined : notFound;
+  });
+}
+
+const expenseSchema = z.object({ id: uuid.nullable(), day, description: text(160), method, amount });
 
 export async function saveExpense(input: z.input<typeof expenseSchema>) {
-  return mutate(expenseSchema, input, async (supabase, data) => {
+  return mutate(expenseSchema, input, async (supabase, { id, ...data }) => {
     await ensureDay(supabase, data.day);
-    return supabase.from("salon_expenses").insert(data);
+    if (!id) return supabase.from("salon_expenses").insert(data);
+    const { error, count } = await supabase.from("salon_expenses").update(data, { count: "exact" }).eq("id", id);
+    return error ? { error } : count ? undefined : notFound;
   });
 }
 

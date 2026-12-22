@@ -12,6 +12,8 @@ export const addDays = (day: string, n: number) => new Date(toDate(day).getTime(
 
 export const weekStart = (day: string) => addDays(day, -((toDate(day).getUTCDay() + 6) % 7));
 
+export const daysBetween = (from: string, to: string) => Math.round((toDate(to).getTime() - toDate(from).getTime()) / DAY_MS);
+
 export const weekDays = (start: string) => Array.from({ length: 7 }, (_, i) => addDays(start, i));
 
 const SATURDAY = 5;

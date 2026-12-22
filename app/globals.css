@@ -527,6 +527,10 @@ h1,h2,h3,h4,p{margin:0;}
 .sal-charges{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13.5px;}
 .sal-charges li{display:grid;grid-template-columns:1.2fr 1fr 90px;gap:8px;}
 .sal-charges small{color:var(--ink-2);}
+.sal-visit-pay{margin-top:10px;}
+.sal-settle{flex:1 1 100%;padding:14px;border-radius:14px;background:var(--accent-soft);}
+.sal-owed-total{margin:0;}
+.sal-owed-total strong{font-size:22px;}
 .sal-rate{display:flex;flex-direction:column;gap:14px;}
 .sal-rate-kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .sal-rate-kinds button{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--paper);font-size:12.5px;color:var(--ink-2);text-align:left;}
@@ -554,6 +558,7 @@ h1,h2,h3,h4,p{margin:0;}
 .sal-pct .adm-input{width:76px;}
 .sal-team{max-width:720px;}
 .adm-alert a{color:inherit;}
+.sal-gap a,.sal-item a,.adm-list li>a{color:var(--accent);}
 @media(max-width:640px){
   .adm-main .adm-panel{padding:18px 16px;}
   .sal-tabs{justify-content:space-between;width:100%;}

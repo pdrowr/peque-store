@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { CashCountPanel, ExpensePanel } from "@/components/admin/salon/CashForms";
 import { PeriodNav } from "@/components/admin/salon/PeriodNav";
+import { WeekRate } from "@/components/admin/salon/WeekRate";
 import { computeCash, type CashSide } from "@/lib/salon/calc";
-import { getWeekCash } from "@/lib/salon/data";
+import { getWeekCash, getWeekRate } from "@/lib/salon/data";
 import { isDay, shortDay, today, weekStart } from "@/lib/salon/dates";
 import { formatMoney, formatUsd, formatVes, sum } from "@/lib/salon/money";
 import type { Currency, FlowKind } from "@/lib/salon/types";
@@ -23,7 +25,8 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
   const { semana } = await searchParams;
   const now = today();
   const week = weekStart(isDay(semana) && semana <= now ? semana : now);
-  const { days, flows, counts, opening, expenses } = await getWeekCash(await createClient(), week);
+  const supabase = await createClient();
+  const [{ days, flows, counts, opening, expenses, owed }, rate] = await Promise.all([getWeekCash(supabase, week), getWeekRate(supabase, week)]);
   const past = days.filter((d) => d <= now);
   const cash = computeCash(past, flows, counts, opening);
 
@@ -37,7 +40,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
       <PeriodNav mode="semana" value={week} today={now} basePath="/admin/salon/caja" />
       <div className="adm-stack">
         <section className="adm-panel">
-          <h2>Resumen de la semana</h2>
+          <div className="adm-panel-head"><h2>Resumen de la semana</h2><WeekRate rate={rate} /></div>
           <table className="adm-table sal-table sal-summary">
             <thead><tr><th /><th>Bs</th><th>$</th></tr></thead>
             <tbody>
@@ -46,6 +49,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
               <tr className="sal-total"><td>Queda</td><td>{formatVes(net("VES"))}</td><td>{formatUsd(net("USD"))}</td></tr>
             </tbody>
           </table>
+          {owed > 0 && <p className="adm-muted sal-gap">No incluye <strong className="sal-diff">{formatUsd(owed)}</strong> de clientas de esta semana que aún no pagan. <Link href="/admin/salon/pendientes">Ver pendientes</Link></p>}
         </section>
         <section className="adm-panel">
           <h2>Efectivo por día</h2>

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { computeCash, computePayroll, lineTotals } from "@/lib/salon/calc";
+import { owedByWorker, owedUsd } from "@/lib/salon/calc";
 import { addDays, isDay, lastWorkday, today, weekDays, weekStart } from "@/lib/salon/dates";
 import { cents, formatUsd, formatVes, parseAmount, parseRate, toUsd } from "@/lib/salon/money";
+import { unsavedDayRate } from "@/lib/salon/data";
 import { parseQuotes } from "@/lib/salon/rates";
-import type { Charge, Flow, Line, Visit, Worker } from "@/lib/salon/types";
+import type { Charge, Day, Flow, Line, Visit, Worker } from "@/lib/salon/types";
 
 const MONDAY = "2026-12-21";
 const TUESDAY = "2026-12-22";
@@ -12,7 +14,7 @@ const TUESDAY = "2026-12-22";
 const worker = (id: string, extra: Partial<Worker> = {}): Worker => ({ id, name: id, is_owner: false, active: true, sort_order: 0, ...extra });
 const line = (id: string, worker_id: string, extra: Partial<Line> = {}): Line => ({ id, worker_id, label: id, commission_pct: 40, active: true, sort_order: 0, ...extra });
 const charge = (line_id: string, method: Charge["method"], amount: number): Charge => ({ id: `${line_id}-${method}-${amount}`, line_id, method, amount });
-const visit = (day: string, ...salon_charges: Charge[]): Visit => ({ id: `${day}-${salon_charges.length}`, day, description: "Clienta", salon_charges });
+const visit = (day: string, ...salon_charges: Charge[]): Visit => ({ id: `${day}-${salon_charges.length}`, day, description: "Clienta", is_credit: false, settled_on: null, settled_method: null, settled_amount: null, salon_charges });
 
 describe("fechas", () => {
   it("la semana empieza el lunes, también para el domingo", () => {
@@ -50,6 +52,11 @@ describe("montos escritos a mano", () => {
   it("en la tasa un punto siempre es decimal", () => {
     assert.equal(parseRate("948.463"), 948.463);
     assert.equal(parseRate("1.015,2072"), 1015.2072);
+  });
+  it("entiende una tasa escrita en miles como 1.100", () => {
+    assert.equal(parseRate("1.100"), 1100);
+    assert.equal(parseRate("1.100,5"), 1100.5);
+    assert.equal(parseRate("1015.2072"), 1015.2072);
   });
   it("formatea en estilo venezolano", () => {
     assert.equal(formatVes(1234.5), "Bs 1.234,50");
@@ -170,5 +177,44 @@ describe("caja", () => {
     assert.equal(mon.usd.difference, -2);
     assert.equal(mon.ves.difference, null);
     assert.equal(tue.usd.expected, 35);
+  });
+});
+
+describe("tasa de un día sin guardar", () => {
+  const bcv = { usd: 947.4028, eur: 1011.4472 };
+  const latest = (extra: Partial<Day>): Day => ({ day: TUESDAY, rate_kind: "EUR", rate: 1100, is_custom: true, bcv_usd: 948.4638, bcv_eur: 1015.2072, counted_usd: 50, counted_ves: null, ...extra });
+
+  it("usa la personalizada aunque se haya configurado en un día posterior", () => {
+    const rate = unsavedDayRate(MONDAY, bcv, latest({}));
+    assert.deepEqual([rate?.rate, rate?.is_custom, rate?.bcv_usd, rate?.counted_usd], [1100, true, 947.4028, null]);
+  });
+  it("mantiene la personalizada si el BCV no responde", () => {
+    assert.equal(unsavedDayRate(MONDAY, null, latest({}))?.rate, 1100);
+  });
+  it("sin personalizada usa el BCV del día en la moneda elegida", () => {
+    assert.equal(unsavedDayRate(MONDAY, bcv, latest({ is_custom: false, rate: 1015.2072 }))?.rate, 1011.4472);
+    assert.equal(unsavedDayRate(MONDAY, bcv, null)?.rate, 947.4028);
+  });
+  it("sin BCV ni personalizada propone la última guardada sin marcarla como personalizada", () => {
+    const rate = unsavedDayRate(MONDAY, null, latest({ is_custom: false, rate: 1015.2072 }));
+    assert.deepEqual([rate?.rate, rate?.is_custom, rate?.source], [1015.2072, false, "previous"]);
+    assert.equal(unsavedDayRate(MONDAY, null, null), null);
+  });
+});
+
+describe("clientas pendientes de pago", () => {
+  const rates = { [MONDAY]: 1000, [TUESDAY]: 1100 };
+  const lines = [line("ana-manos", "ana"), line("ana-pies", "ana"), line("bea-pies", "bea")];
+  const owedVisit: Visit = { ...visit(TUESDAY, charge("ana-manos", "pago_movil", 11000), charge("ana-pies", "zelle", 5), charge("bea-pies", "punto", 2200)), is_credit: true };
+  const paidVisit: Visit = { ...owedVisit, settled_on: TUESDAY, settled_method: "zelle", settled_amount: 17 };
+  const normal = visit(MONDAY, charge("ana-manos", "pago_movil", 50000));
+
+  it("suma la deuda en dólares a la tasa del servicio, sin contar lo pagado", () => {
+    assert.equal(owedUsd([owedVisit, paidVisit, normal], rates), 17);
+    assert.deepEqual(owedByWorker([owedVisit, paidVisit, normal], lines, rates), { ana: 15, bea: 2 });
+  });
+  it("la comisión cuenta en la semana del servicio aunque la clienta deba", () => {
+    const [ana] = computePayroll({ week: MONDAY, workers: [worker("ana")], lines, visits: [owedVisit], advances: [], rates, carry: {} });
+    assert.equal(ana.net_usd, 6);
   });
 });

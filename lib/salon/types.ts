@@ -19,13 +19,23 @@ export type Day = {
   day: string;
   rate_kind: RateKind;
   rate: number;
+  is_custom: boolean;
   bcv_usd: number | null;
   bcv_eur: number | null;
   counted_usd: number | null;
   counted_ves: number | null;
 };
 export type Charge = { id: string; line_id: string; method: Method; amount: number };
-export type Visit = { id: string; day: string; description: string; salon_charges: Charge[] };
+export type Visit = {
+  id: string;
+  day: string;
+  description: string;
+  is_credit: boolean;
+  settled_on: string | null;
+  settled_method: Method | null;
+  settled_amount: number | null;
+  salon_charges: Charge[];
+};
 export type Expense = { id: string; day: string; description: string; method: Method; amount: number };
 export type Advance = { id: string; day: string; worker_id: string; note: string | null; method: Method; amount: number };
 export type FlowKind = "cobro" | "gasto" | "vale" | "nomina";

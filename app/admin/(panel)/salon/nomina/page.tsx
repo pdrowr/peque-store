@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { AdvancePanel, ClosePanel, ReopenButton } from "@/components/admin/salon/PayrollPanels";
 import { PeriodNav } from "@/components/admin/salon/PeriodNav";
-import { getWeekPayroll } from "@/lib/salon/data";
+import { WeekRate } from "@/components/admin/salon/WeekRate";
+import { getWeekPayroll, getWeekRate } from "@/lib/salon/data";
 import { addDays, dayMonth, isDay, shortDay, today, weekDays, weekStart } from "@/lib/salon/dates";
-import { formatMoney, formatUsd } from "@/lib/salon/money";
+import { formatMoney, formatUsd, sum } from "@/lib/salon/money";
 import { METHODS, type ClosedPayrollRow, type PayrollRow } from "@/lib/salon/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,7 +28,7 @@ function ProductionTable({ days, rows }: { days: string[]; rows: PayrollRow[] })
   );
 }
 
-function PaymentTable({ rows }: { rows: (PayrollRow | ClosedPayrollRow)[] }) {
+function PaymentTable({ rows, owed }: { rows: (PayrollRow | ClosedPayrollRow)[]; owed: Record<string, number> }) {
   const hasCarry = rows.some((r) => r.carry_usd < 0);
   return (
     <table className="adm-table sal-table">
@@ -37,6 +38,7 @@ function PaymentTable({ rows }: { rows: (PayrollRow | ClosedPayrollRow)[] }) {
           <tr key={r.worker_id}>
             <td>
               <span className="adm-strong">{r.worker_name}</span>
+              {owed[r.worker_id] > 0 && <small className="adm-muted sal-paid-detail">{formatUsd(owed[r.worker_id])} de su producción sin cobrar</small>}
               {"paid_amount" in r && r.paid_amount > 0 && <small className="adm-muted sal-paid-detail">{METHODS[r.pay_method].label} {formatMoney(r.paid_amount, METHODS[r.pay_method].currency)}</small>}
             </td>
             <td>{formatUsd(r.commission_usd)}</td>
@@ -54,8 +56,10 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   const { semana } = await searchParams;
   const now = today();
   const week = weekStart(isDay(semana) && semana <= now ? semana : now);
-  const { closed, open, owners, advances, team } = await getWeekPayroll(await createClient(), week);
+  const supabase = await createClient();
+  const [{ closed, open, owners, advances, team, owed }, rate] = await Promise.all([getWeekPayroll(supabase, week), getWeekRate(supabase, week)]);
   const rows: PayrollRow[] = closed ?? open;
+  const owedTotal = sum(Object.values(owed));
   const everyone = [...owners, ...rows];
   const sunday = addDays(week, 6);
   const workedSunday = everyone.some((r) => r.detail.some((l) => l.days[6] > 0));
@@ -71,8 +75,9 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       ) : (
         <div className="adm-stack">
           <section className="adm-panel">
-            <h2>Producción en dólares</h2>
+            <div className="adm-panel-head"><h2>Producción en dólares</h2><WeekRate rate={rate} /></div>
             <ProductionTable days={days} rows={everyone} />
+            {owedTotal > 0 && <p className="adm-muted sal-gap">Incluye <strong className="sal-diff">{formatUsd(owedTotal)}</strong> de clientas que aún no pagan. <Link href="/admin/salon/pendientes">Ver pendientes</Link></p>}
           </section>
           {rows.length > 0 && (
             <section className="adm-panel">
@@ -80,7 +85,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 <h2>Total a pagar</h2>
                 {closed && <span className="adm-status activo sal-paid">Pagada el {dayMonth(closed[0].paid_on)}</span>}
               </div>
-              <PaymentTable rows={rows} />
+              <PaymentTable rows={rows} owed={owed} />
               {closed && <div className="sal-gap"><ReopenButton week={week} /></div>}
             </section>
           )}

@@ -23,6 +23,19 @@ export function lineTotals(visits: Visit[], rates: RateByDay): Record<string, nu
   return Object.fromEntries(Object.entries(totals).map(([id, total]) => [id, cents(total)]));
 }
 
+export const isOwed = (visit: Visit) => visit.is_credit && visit.settled_on == null;
+
+export const visitUsd = (visit: Visit, rates: RateByDay) => sum(Object.values(lineTotals([visit], rates)));
+
+export const owedUsd = (visits: Visit[], rates: RateByDay) => sum(visits.filter(isOwed).map((v) => visitUsd(v, rates)));
+
+export function owedByWorker(visits: Visit[], lines: Line[], rates: RateByDay): Record<string, number> {
+  const totals = lineTotals(visits.filter(isOwed), rates);
+  const owed: Record<string, number> = {};
+  for (const line of lines) if (totals[line.id]) owed[line.worker_id] = sum([owed[line.worker_id] ?? 0, totals[line.id]]);
+  return owed;
+}
+
 type PayrollInput = {
   week: string;
   workers: Worker[];
