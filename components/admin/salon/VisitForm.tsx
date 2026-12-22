@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { saveVisit } from "@/app/admin/(panel)/salon/actions";
 import { amountToInput, cents, formatUsd, parseAmount, toUsd } from "@/lib/salon/money";
-import { METHODS, type Method, type Visit } from "@/lib/salon/types";
+import { DEFAULT_METHOD, METHODS, type Method, type Visit } from "@/lib/salon/types";
 import { AmountInput, MethodSelect, methodSymbol } from "./MoneyFields";
 import { useSave } from "./useSave";
 
@@ -17,7 +17,7 @@ function initialEntries(lines: LineOption[], visit?: Visit): Entry[] {
     .flatMap((line) => {
       const charges = visit?.salon_charges.filter((c) => c.line_id === line.id) ?? [];
       if (charges.length > 0) return charges.map((c) => ({ lineId: line.id, method: c.method, raw: amountToInput(c.amount) }));
-      return line.active ? [{ lineId: line.id, method: "efectivo_usd" as Method, raw: "" }] : [];
+      return line.active ? [{ lineId: line.id, method: DEFAULT_METHOD, raw: "" }] : [];
     })
     .map((entry, key) => ({ ...entry, key }));
 }

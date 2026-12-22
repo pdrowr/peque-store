@@ -4,7 +4,7 @@ import { useState } from "react";
 import { closeWeek, deleteAdvance, reopenWeek, saveAdvance } from "@/app/admin/(panel)/salon/actions";
 import { lastWorkday, longDay, shortDay } from "@/lib/salon/dates";
 import { formatMoney, formatUsd, parseAmount } from "@/lib/salon/money";
-import { METHODS, type Advance, type Method, type PayrollRow, type Worker } from "@/lib/salon/types";
+import { DEFAULT_METHOD, METHODS, type Advance, type Method, type PayrollRow, type Worker } from "@/lib/salon/types";
 import { DaySelect } from "./CashForms";
 import { DeleteButton } from "./DeleteButton";
 import { AmountInput, MethodSelect, methodSymbol } from "./MoneyFields";
@@ -18,7 +18,7 @@ export function AdvancePanel({ days, workers, advances, locked }: AdvanceProps) 
   const [workerId, setWorkerId] = useState(eligible[0]?.id ?? "");
   const [note, setNote] = useState("");
   const [raw, setRaw] = useState("");
-  const [method, setMethod] = useState<Method>("efectivo_usd");
+  const [method, setMethod] = useState<Method>(DEFAULT_METHOD);
   const { error, setError, pending, save } = useSave();
   const nameOf = (id: string) => workers.find((w) => w.id === id)?.name ?? "—";
 
@@ -67,7 +67,7 @@ export function ClosePanel({ week, rows, payDays }: { week: string; rows: Payrol
   const [paidOn, setPaidOn] = useState(payDays.at(-1)!);
   const [confirming, setConfirming] = useState(false);
   const { error, pending, save } = useSave();
-  const methodOf = (id: string) => methods[id] ?? "efectivo_usd";
+  const methodOf = (id: string) => methods[id] ?? DEFAULT_METHOD;
 
   const submit = () =>
     save(() => closeWeek({ week, paidOn, payments: rows.map((r) => ({ worker_id: r.worker_id, method: methodOf(r.worker_id), expectedNet: r.net_usd })) }));

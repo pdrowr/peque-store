@@ -5,7 +5,7 @@ import { deleteExpense, saveCashCount, saveExpense } from "@/app/admin/(panel)/s
 import type { CashDay } from "@/lib/salon/calc";
 import { lastWorkday, longDay, shortDay } from "@/lib/salon/dates";
 import { amountToInput, formatMoney, formatUsd, formatVes, parseAmount } from "@/lib/salon/money";
-import { METHODS, type Expense, type Method } from "@/lib/salon/types";
+import { DEFAULT_METHOD, METHODS, type Expense, type Method } from "@/lib/salon/types";
 import { DeleteButton } from "./DeleteButton";
 import { AmountInput, MethodSelect, methodSymbol } from "./MoneyFields";
 import { useSave } from "./useSave";
@@ -22,7 +22,7 @@ export function ExpensePanel({ days, expenses }: { days: string[]; expenses: Exp
   const [day, setDay] = useState(lastWorkday(days));
   const [description, setDescription] = useState("");
   const [raw, setRaw] = useState("");
-  const [method, setMethod] = useState<Method>("efectivo_usd");
+  const [method, setMethod] = useState<Method>(DEFAULT_METHOD);
   const { error, setError, pending, save } = useSave();
 
   const submit = (event: React.FormEvent) => {

@@ -7,6 +7,7 @@ export const METHODS = {
 } as const;
 
 export type Method = keyof typeof METHODS;
+export const DEFAULT_METHOD: Method = "pago_movil";
 export type Currency = "USD" | "VES";
 export type RateKind = "USD" | "EUR";
 
