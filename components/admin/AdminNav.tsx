@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/categorias", label: "Categorías", icon: "M4 6h16M4 12h16M4 18h10" },
   { href: "/admin/promos", label: "Promos", icon: "M13 2 4 14h7l-2 8 11-13h-7z" },
   { href: "/admin/pedidos", label: "Pedidos", icon: "M6 8h12l1 12H5zM9 8c0-2 1-3 3-3s3 1 3 3" },
+  { href: "/admin/salon", label: "Salón", icon: "M9 3h6v6H9zM8 9h8l1 4v6a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-6z" },
   { href: "/admin/ajustes", label: "Ajustes", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.4 3.1a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 3.1h5l.4-3.1a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z" },
 ];
 

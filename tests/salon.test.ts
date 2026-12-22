@@ -1,0 +1,174 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { computeCash, computePayroll, lineTotals } from "@/lib/salon/calc";
+import { addDays, isDay, lastWorkday, today, weekDays, weekStart } from "@/lib/salon/dates";
+import { cents, formatUsd, formatVes, parseAmount, parseRate, toUsd } from "@/lib/salon/money";
+import { parseQuotes } from "@/lib/salon/rates";
+import type { Charge, Flow, Line, Visit, Worker } from "@/lib/salon/types";
+
+const MONDAY = "2026-12-21";
+const TUESDAY = "2026-12-22";
+
+const worker = (id: string, extra: Partial<Worker> = {}): Worker => ({ id, name: id, is_owner: false, active: true, sort_order: 0, ...extra });
+const line = (id: string, worker_id: string, extra: Partial<Line> = {}): Line => ({ id, worker_id, label: id, commission_pct: 40, active: true, sort_order: 0, ...extra });
+const charge = (line_id: string, method: Charge["method"], amount: number): Charge => ({ id: `${line_id}-${method}-${amount}`, line_id, method, amount });
+const visit = (day: string, ...salon_charges: Charge[]): Visit => ({ id: `${day}-${salon_charges.length}`, day, description: "Clienta", salon_charges });
+
+describe("fechas", () => {
+  it("la semana empieza el lunes, también para el domingo", () => {
+    assert.equal(weekStart(MONDAY), MONDAY);
+    assert.equal(weekStart("2026-12-27"), MONDAY);
+    assert.equal(weekStart("2026-12-28"), "2026-12-28");
+  });
+  it("cruza el cambio de año", () => {
+    assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+    assert.equal(weekDays("2026-12-28").at(-1), "2027-01-03");
+  });
+  it("usa la hora de Caracas, no UTC", () => {
+    assert.equal(today(new Date("2026-12-23T03:30:00Z")), TUESDAY);
+    assert.equal(today(new Date("2026-12-23T04:30:00Z")), "2026-12-23");
+  });
+  it("propone el sábado en semanas pasadas y el día de hoy en la actual", () => {
+    assert.equal(lastWorkday(weekDays(MONDAY)), "2026-12-26");
+    assert.equal(lastWorkday([MONDAY, TUESDAY]), TUESDAY);
+  });
+  it("rechaza fechas imposibles", () => {
+    assert.equal(isDay("2026-02-30"), false);
+    assert.equal(isDay("2026-02-28"), true);
+    assert.equal(isDay(undefined), false);
+  });
+});
+
+describe("montos escritos a mano", () => {
+  const cases: [string, number | null][] = [
+    ["15", 15], ["12.5", 12.5], ["12,5", 12.5], ["1.500", 1500], ["1.234,56", 1234.56],
+    ["1.234.567", 1234567], ["9484.64", 9484.64], ["", null], ["abc", null], ["-5", null], ["1,2,3", null],
+  ];
+  for (const [raw, expected] of cases) {
+    it(`"${raw}" → ${expected}`, () => assert.equal(parseAmount(raw), expected));
+  }
+  it("en la tasa un punto siempre es decimal", () => {
+    assert.equal(parseRate("948.463"), 948.463);
+    assert.equal(parseRate("1.015,2072"), 1015.2072);
+  });
+  it("formatea en estilo venezolano", () => {
+    assert.equal(formatVes(1234.5), "Bs 1.234,50");
+    assert.equal(formatUsd(-3), "−$3,00");
+  });
+  it("redondea medio centavo hacia arriba", () => {
+    assert.equal(cents(1.005), 1.01);
+    assert.equal(cents(10.7), 10.7);
+  });
+});
+
+describe("tasas BCV", () => {
+  it("toma solo la cotización oficial", () => {
+    const quotes = [
+      { moneda: "USD", fuente: "paralelo", promedio: 1082.49 },
+      { moneda: "USD", fuente: "oficial", promedio: 948.4638 },
+      { moneda: "EUR", fuente: "oficial", promedio: 1015.2071976 },
+    ];
+    assert.deepEqual(parseQuotes(quotes), { usd: 948.4638, eur: 1015.2072 });
+  });
+  it("descarta respuestas incompletas", () => {
+    assert.equal(parseQuotes([{ moneda: "USD", fuente: "oficial", promedio: 948 }]), null);
+    assert.equal(parseQuotes({ error: "x" }), null);
+  });
+  it("la tasa elegida cambia el equivalente en dólares", () => {
+    assert.equal(cents(toUsd(10152.07, "pago_movil", 1015.2072)), 10);
+    assert.equal(cents(toUsd(10152.07, "pago_movil", 948.4638)), 10.7);
+    assert.equal(toUsd(10, "zelle", 948.4638), 10);
+  });
+});
+
+describe("nómina", () => {
+  const base = {
+    week: MONDAY,
+    workers: [worker("ana"), worker("bea")],
+    lines: [line("ana-manos", "ana"), line("ana-pies", "ana"), line("bea-pies", "bea")],
+    rates: { [MONDAY]: 1000, [TUESDAY]: 1250 },
+    advances: [],
+    carry: {},
+  };
+
+  it("suma $ y Bs con la tasa de cada día, saca 40% y descuenta vales", () => {
+    const [ana, bea] = computePayroll({
+      ...base,
+      visits: [
+        visit(MONDAY, charge("ana-manos", "efectivo_usd", 20), charge("ana-manos", "pago_movil", 10000), charge("bea-pies", "zelle", 15)),
+        visit(TUESDAY, charge("ana-pies", "punto", 12500)),
+      ],
+      advances: [{ id: "v", day: TUESDAY, worker_id: "ana", note: null, method: "efectivo_bs", amount: 2500 }],
+    });
+    assert.deepEqual(ana.detail.map((d) => [d.label, d.days[0], d.days[1], d.total, d.commission]), [
+      ["ana-manos", 30, 0, 30, 12],
+      ["ana-pies", 0, 10, 10, 4],
+    ]);
+    assert.equal(ana.gross_usd, 40);
+    assert.equal(ana.commission_usd, 16);
+    assert.equal(ana.advances_usd, 2);
+    assert.equal(ana.net_usd, 14);
+    assert.equal(bea.net_usd, 6);
+  });
+
+  it("la dueña produce pero no genera pago", () => {
+    const [owner] = computePayroll({ ...base, workers: [worker("duena", { is_owner: true })], lines: [line("d", "duena")], visits: [visit(MONDAY, charge("d", "zelle", 50))] });
+    assert.equal(owner.gross_usd, 50);
+    assert.equal(owner.net_usd, 0);
+  });
+
+  it("los vales mayores a la comisión quedan como saldo negativo y se arrastran", () => {
+    const [ana] = computePayroll({ ...base, visits: [visit(MONDAY, charge("ana-manos", "zelle", 100))], carry: { ana: -15.5 } });
+    assert.equal(ana.net_usd, 24.5);
+    const [again] = computePayroll({ ...base, visits: [], advances: [{ id: "v", day: MONDAY, worker_id: "ana", note: null, method: "zelle", amount: 10 }] });
+    assert.equal(again.net_usd, -10);
+  });
+
+  it("un saldo anterior positivo no se vuelve a pagar", () => {
+    const [ana] = computePayroll({ ...base, visits: [], carry: { ana: 30 } });
+    assert.equal(ana.net_usd, 0);
+  });
+
+  it("una empleada inactiva aparece solo si tuvo movimiento", () => {
+    const workers = [worker("mabel", { active: false })];
+    const lines = [line("mabel-pies", "mabel", { active: false })];
+    assert.equal(computePayroll({ ...base, workers, lines, visits: [] }).length, 0);
+    assert.equal(computePayroll({ ...base, workers, lines, visits: [visit(MONDAY, charge("mabel-pies", "zelle", 10))] })[0].net_usd, 4);
+  });
+
+  it("el total coincide con la suma de los días mostrados", () => {
+    const visits = [MONDAY, TUESDAY].flatMap((d) => [visit(d, charge("ana-manos", "pago_movil", 3333.33)), visit(d, charge("ana-manos", "pago_movil", 3333.33))]);
+    const [ana] = computePayroll({ ...base, visits });
+    assert.equal(ana.detail[0].total, cents(ana.detail[0].days.reduce((a, b) => a + b, 0)));
+  });
+
+  it("falla de forma explícita si un día no tiene tasa", () => {
+    assert.throws(() => lineTotals([visit("2026-12-23", charge("ana-manos", "punto", 10))], base.rates), /Falta la tasa/);
+  });
+});
+
+describe("caja", () => {
+  const flow = (day: string, kind: Flow["kind"], method: Flow["method"], currency: Flow["currency"], amount: number): Flow => ({ day, kind, method, currency, amount });
+  const flows = [
+    flow(MONDAY, "cobro", "efectivo_usd", "USD", 50),
+    flow(MONDAY, "cobro", "zelle", "USD", 20),
+    flow(MONDAY, "gasto", "efectivo_usd", "USD", -8),
+    flow(TUESDAY, "vale", "efectivo_usd", "USD", -10),
+    flow(TUESDAY, "cobro", "pago_movil", "VES", 9000),
+    flow(TUESDAY, "cobro", "efectivo_bs", "VES", 1000),
+  ];
+
+  it("separa el total cobrado del efectivo esperado", () => {
+    const [mon, tue] = computeCash([MONDAY, TUESDAY], flows, [], { usd: 5, ves: 0 });
+    assert.deepEqual([mon.usd.income, mon.usd.outcome, mon.usd.expected], [70, 8, 47]);
+    assert.equal(tue.usd.expected, 37);
+    assert.deepEqual([tue.ves.income, tue.ves.expected], [10000, 1000]);
+  });
+
+  it("lo contado reemplaza lo esperado para el día siguiente", () => {
+    const [mon, tue] = computeCash([MONDAY, TUESDAY], flows, [{ day: MONDAY, counted_usd: 45, counted_ves: null }], { usd: 5, ves: 0 });
+    assert.equal(mon.usd.difference, -2);
+    assert.equal(mon.ves.difference, null);
+    assert.equal(tue.usd.expected, 35);
+  });
+});

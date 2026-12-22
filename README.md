@@ -34,7 +34,8 @@ y completa `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABA
    ```
    Si el usuario ya existía, además: `update public.profiles set role = 'admin' where email = 'otro@correo.cl';`
 6. Ejecuta `supabase/migrations/20260911000005_optional_customer_fields.sql` y `supabase/migrations/20260911000006_usd_prices.sql`.
-7. Entra a `/admin/login`, pide el enlace mágico con tu correo y ábrelo.
+7. Ejecuta `supabase/migrations/20261222000001_salon.sql` (control del salón, ver más abajo).
+8. Entra a `/admin/login`, pide el enlace mágico con tu correo y ábrelo.
 
 ## Desplegar en Vercel
 
@@ -50,6 +51,17 @@ Para reproducirlo desde cero:
 Para desarrollo local con la base real: `vercel env pull .env.local --environment=production`.
 
 Plan Hobby de Vercel: solo uso no comercial. Plan Free de Supabase: el proyecto se pausa tras 7 días sin actividad y se reactiva desde el dashboard.
+
+## Control del salón (`/admin/salon`)
+
+Reemplaza el Excel semanal de Peque Nails: diario de clientas, gastos y caja, vales y nómina. Solo lo ven los administradores.
+
+- **Equipo**: cada servicio de una persona (manos, pies…) es una columna del diario con su porcentaje. La dueña produce sin comisión.
+- **Tasa**: una por día, tomada del BCV (dólar o euro) vía [DolarApi](https://ve.dolarapi.com) y editable. Cambiarla recalcula ese día, nunca los demás.
+- **Caja**: el efectivo esperado parte del último conteo y suma o resta solo lo pagado en efectivo.
+- **Nómina**: producción en $ × porcentaje − vales. Al cerrar la semana se registran los pagos y quedan bloqueados sus cobros, vales y tasas. Un saldo negativo se descuenta en la semana siguiente.
+
+Los cálculos viven en `lib/salon/` y se prueban con `npm test`.
 
 ## Estructura
 
