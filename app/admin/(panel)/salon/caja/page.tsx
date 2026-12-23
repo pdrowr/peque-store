@@ -21,7 +21,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
   const now = today();
   const week = weekStart(isDay(semana) && semana <= now ? semana : now);
   const supabase = await createClient();
-  const [{ days, flows, counts, opening, expenses, production, team }, rate] = await Promise.all([getWeekCash(supabase, week), getWeekRate(supabase, week)]);
+  const [{ days, flows, counts, opening, expenses, production }, rate] = await Promise.all([getWeekCash(supabase, week), getWeekRate(supabase, week)]);
   const past = days.filter((d) => d <= now);
   const cash = computeCash(past, flows, counts, opening);
 
@@ -46,7 +46,7 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
           </table>
           {owed > 0 && <p className="adm-muted sal-gap">No incluye <strong className="sal-diff">{formatUsd(owed)}</strong> de clientas de esta semana que aún no pagan. <Link href="/admin/salon/pendientes">Ver pendientes</Link></p>}
         </section>
-        <WeekProduction production={production} team={team} />
+        <WeekProduction production={production} />
         <div className="adm-two">
           <ExpensePanel key={`g-${week}`} days={past} expenses={expenses} />
           <CashCountPanel key={`c-${week}`} cash={cash} />
