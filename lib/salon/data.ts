@@ -1,5 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
-import { computePayroll, owedByWorker, productionByDay, ratesByDay, type RateByDay } from "./calc";
+import { computePayroll, owedByWorker, paidByMethod, productionByDay, ratesByDay, type RateByDay } from "./calc";
 import { today, weekDays } from "./dates";
 import { fetchBcvRates, type BcvRates } from "./rates";
 import type { Advance, ClosedPayrollRow, Day, Expense, Flow, Line, PayrollRow, RateKind, Visit, Worker } from "./types";
@@ -114,11 +114,12 @@ export async function getWeekCash(supabase: Client, week: string) {
     getVisits(supabase, first, last),
   ]);
   const counts = unwrap<Day[]>(countsResult);
+  const rates = ratesByDay(counts);
   return {
     days,
     flows: unwrap<Flow[]>(flows),
     counts,
-    production: productionByDay(days, visits, ratesByDay(counts)),
+    production: productionByDay(days, visits, rates).map((p) => ({ ...p, paid: paidByMethod(visits.filter((v) => v.day === p.day), rates) })),
     opening: unwrap<{ usd: number; ves: number }>(opening as Result<{ usd: number; ves: number }>),
     expenses: unwrap<Expense[]>(expenses),
   };

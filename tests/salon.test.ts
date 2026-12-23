@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { computeCash, computePayroll, lineTotals } from "@/lib/salon/calc";
-import { owedByWorker, owedUsd, productionByDay } from "@/lib/salon/calc";
+import { owedByWorker, owedUsd, paidByMethod, productionByDay } from "@/lib/salon/calc";
 import { addDays, isDay, lastWorkday, today, weekDays, weekStart } from "@/lib/salon/dates";
 import { cents, formatUsd, formatVes, parseAmount, parseRate, toUsd } from "@/lib/salon/money";
 import { fromUsd } from "@/lib/salon/money";
@@ -249,5 +249,20 @@ describe("producción por día", () => {
   });
   it("un día sin clientas ni tasa queda en cero", () => {
     assert.deepEqual(productionByDay([MONDAY], [], {}), [{ day: MONDAY, byLine: {}, usd: 0, ves: 0, owed: 0 }]);
+  });
+});
+
+describe("producción por método de pago", () => {
+  const rates = { [MONDAY]: 1000 };
+  const owed: Visit = { ...visit(MONDAY, charge("ana-manos", "pago_movil", 7000)), is_credit: true };
+
+  it("junta el efectivo en dólares y en bolívares, y separa los demás métodos", () => {
+    const visits = [visit(MONDAY, charge("ana-manos", "pago_movil", 15000), charge("ana-pies", "efectivo_usd", 10)), visit(MONDAY, charge("bea-pies", "efectivo_bs", 5000), charge("bea-pies", "zelle", 8))];
+    assert.deepEqual(paidByMethod(visits, rates), { pago_movil: 15, efectivo: 15, zelle: 8, punto: 0 });
+  });
+  it("no cuenta lo pendiente y, al cobrarse, usa el método con que se pagó", () => {
+    assert.deepEqual(paidByMethod([owed], rates), { pago_movil: 0, efectivo: 0, zelle: 0, punto: 0 });
+    const settled: Visit = { ...owed, settled_on: TUESDAY, settled_method: "efectivo_usd", settled_amount: 7 };
+    assert.deepEqual(paidByMethod([settled], rates), { pago_movil: 0, efectivo: 7, zelle: 0, punto: 0 });
   });
 });
