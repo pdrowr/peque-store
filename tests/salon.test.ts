@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { computeCash, computePayroll, lineTotals } from "@/lib/salon/calc";
-import { owedByWorker, owedUsd } from "@/lib/salon/calc";
+import { owedByWorker, owedUsd, productionByDay } from "@/lib/salon/calc";
 import { addDays, isDay, lastWorkday, today, weekDays, weekStart } from "@/lib/salon/dates";
 import { cents, formatUsd, formatVes, parseAmount, parseRate, toUsd } from "@/lib/salon/money";
 import { fromUsd } from "@/lib/salon/money";
@@ -229,5 +229,25 @@ describe("precio escrito en dólares", () => {
   it("no cambia si se paga en dólares", () => {
     assert.equal(fromUsd(15.5, "zelle", 1100), 15.5);
     assert.equal(fromUsd(20, "efectivo_usd", 1100), 20);
+  });
+});
+
+describe("producción por día", () => {
+  const rates = { [MONDAY]: 1000, [TUESDAY]: 1100 };
+
+  it("resume cada día por servicio, con el total en dólares y bolívares a la tasa de ese día", () => {
+    const visits = [visit(MONDAY, charge("ana-manos", "pago_movil", 15000), charge("bea-pies", "zelle", 20)), visit(TUESDAY, charge("ana-manos", "punto", 11000))];
+    const [mon, tue] = productionByDay([MONDAY, TUESDAY], visits, rates);
+    assert.deepEqual(mon, { day: MONDAY, byLine: { "ana-manos": 15, "bea-pies": 20 }, usd: 35, ves: 35000, owed: 0 });
+    assert.deepEqual([tue.usd, tue.ves], [10, 11000]);
+  });
+  it("incluye lo pendiente en el total y lo separa por día", () => {
+    const owed: Visit = { ...visit(TUESDAY, charge("ana-manos", "pago_movil", 22000)), is_credit: true };
+    const paid: Visit = { ...owed, settled_on: TUESDAY, settled_method: "zelle", settled_amount: 20 };
+    const [mon, tue] = productionByDay([MONDAY, TUESDAY], [owed, paid], rates);
+    assert.deepEqual([tue.usd, tue.owed, mon.owed], [40, 20, 0]);
+  });
+  it("un día sin clientas ni tasa queda en cero", () => {
+    assert.deepEqual(productionByDay([MONDAY], [], {}), [{ day: MONDAY, byLine: {}, usd: 0, ves: 0, owed: 0 }]);
   });
 });

@@ -76,7 +76,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
         <div className="adm-stack">
           <section className="adm-panel">
             <div className="adm-panel-head"><h2>Producción en dólares</h2><WeekRate rate={rate} /></div>
-            <ProductionTable days={days} rows={everyone} />
+            <div className="sal-scroll"><ProductionTable days={days} rows={everyone} /></div>
             {owedTotal > 0 && <p className="adm-muted sal-gap">Incluye <strong className="sal-diff">{formatUsd(owedTotal)}</strong> de clientas que aún no pagan. <Link href="/admin/salon/pendientes">Ver pendientes</Link></p>}
           </section>
           {rows.length > 0 && (

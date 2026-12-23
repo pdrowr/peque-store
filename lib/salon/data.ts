@@ -1,5 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
-import { computePayroll, owedByWorker, owedUsd, ratesByDay, type RateByDay } from "./calc";
+import { computePayroll, owedByWorker, productionByDay, ratesByDay, type RateByDay } from "./calc";
 import { today, weekDays } from "./dates";
 import { fetchBcvRates, type BcvRates } from "./rates";
 import type { Advance, ClosedPayrollRow, Day, Expense, Flow, Line, PayrollRow, RateKind, Visit, Worker } from "./types";
@@ -106,19 +106,21 @@ export async function isWeekClosed(supabase: Client, week: string): Promise<bool
 export async function getWeekCash(supabase: Client, week: string) {
   const days = weekDays(week);
   const [first, last] = [days[0], days[6]];
-  const [flows, countsResult, opening, expenses, visits] = await Promise.all([
+  const [flows, countsResult, opening, expenses, visits, team] = await Promise.all([
     supabase.from("salon_daily_flow").select("*").gte("day", first).lte("day", last),
     supabase.from("salon_days").select(DAY_COLUMNS).gte("day", first).lte("day", last),
     supabase.rpc("salon_opening_cash", { p_day: first }).single(),
     supabase.from("salon_expenses").select("id, day, description, method, amount").gte("day", first).lte("day", last).order("day").order("created_at"),
     getVisits(supabase, first, last),
+    getTeam(supabase),
   ]);
   const counts = unwrap<Day[]>(countsResult);
   return {
     days,
     flows: unwrap<Flow[]>(flows),
     counts,
-    owed: owedUsd(visits, ratesByDay(counts)),
+    production: productionByDay(days, visits, ratesByDay(counts)),
+    team,
     opening: unwrap<{ usd: number; ves: number }>(opening as Result<{ usd: number; ves: number }>),
     expenses: unwrap<Expense[]>(expenses),
   };

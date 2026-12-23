@@ -1,6 +1,6 @@
 import { weekDays } from "./dates";
-import { cents, sum, toUsd } from "./money";
-import type { Advance, Day, Flow, Line, PayrollRow, Visit, Worker } from "./types";
+import { cents, fromUsd, sum, toUsd } from "./money";
+import { METHODS, type Advance, type Day, type Flow, type Line, type PayrollRow, type Visit, type Worker } from "./types";
 
 export type RateByDay = Record<string, number>;
 
@@ -34,6 +34,17 @@ export function owedByWorker(visits: Visit[], lines: Line[], rates: RateByDay): 
   const owed: Record<string, number> = {};
   for (const line of lines) if (totals[line.id]) owed[line.worker_id] = sum([owed[line.worker_id] ?? 0, totals[line.id]]);
   return owed;
+}
+
+export type DayProduction = { day: string; byLine: Record<string, number>; usd: number; ves: number; owed: number };
+
+export function productionByDay(days: string[], visits: Visit[], rates: RateByDay): DayProduction[] {
+  return days.map((day) => {
+    const own = visits.filter((v) => v.day === day);
+    const byLine = lineTotals(own, rates);
+    const ves = own.flatMap((v) => v.salon_charges).map((c) => (METHODS[c.method].currency === "VES" ? c.amount : fromUsd(c.amount, "efectivo_bs", rateFor(rates, day))));
+    return { day, byLine, usd: sum(Object.values(byLine)), ves: sum(ves), owed: owedUsd(own, rates) };
+  });
 }
 
 type PayrollInput = {

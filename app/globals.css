@@ -543,6 +543,12 @@ h1,h2,h3,h4,p{margin:0;}
 .sal-summary{max-width:560px;}
 .sal-total{font-weight:700;}
 .sal-table .sal-total td{border-top:2px solid var(--ink);}
+.sal-table .sal-total-ves td{font-weight:700;}
+.sal-table .sal-owed td,.sal-table .sal-owed a{color:#B3213D;font-weight:600;}
+.adm-main:has(.sal-scroll){min-width:0;}
+.sal-scroll{overflow-x:auto;}
+.sal-scroll .adm-table{display:table;}
+.sal-scroll th:first-child,.sal-scroll td:first-child{position:sticky;left:0;background:var(--paper);}
 .sal-diff{color:#B3213D;font-weight:600;font-size:12.5px;}
 .sal-paid{text-transform:none;}
 .sal-paid-detail{display:block;white-space:normal;}

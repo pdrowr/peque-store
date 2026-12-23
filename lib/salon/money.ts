@@ -16,6 +16,7 @@ const precise = decimals(2, 4);
 
 const signed = (n: number, prefix: string) => `${n < 0 ? "−" : ""}${prefix}${plain.format(Math.abs(n))}`;
 
+export const formatAmount = (n: number) => signed(n, "");
 export const formatUsd = (n: number) => signed(n, "$");
 export const formatVes = (n: number) => signed(n, "Bs ");
 export const formatMoney = (n: number, currency: Currency) => (currency === "USD" ? formatUsd(n) : formatVes(n));
