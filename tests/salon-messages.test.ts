@@ -24,20 +24,20 @@ const row = (extra: Partial<PayrollRow> = {}): PayrollRow => ({
 });
 
 describe("resumen de nómina por WhatsApp", () => {
-  it("lista los servicios de cada día trabajado y el total a cobrar", () => {
+  it("lista la ganancia de cada día trabajado y el total a cobrar", () => {
     assert.equal(
       payrollMessage(row(), period),
       [
         "Hola, Ana. Este es tu resumen en *Peque Nails*.",
         "Del 21 dic. al 23 dic. (hasta hoy)",
         "",
-        "*Tus servicios*",
-        "lun 21: Manos $20,00 + Pies $10,00",
-        "mié 23: Manos $30,00",
+        "*Tu ganancia por día*",
+        "lun 21: Manos $8,00 + Pies $5,00",
+        "mié 23: Manos $12,00",
         "",
-        "*Tu ganancia*",
-        "Manos: 40% de $50,00 = $20,00",
-        "Pies: 50% de $10,00 = $5,00",
+        "*Resumen*",
+        "Manos: $20,00",
+        "Pies: $5,00",
         "*Total a cobrar: $25,00*",
       ].join("\n")
     );
@@ -59,5 +59,35 @@ describe("resumen de nómina por WhatsApp", () => {
     const message = payrollMessage(closed, { week: MONDAY, today: "2026-12-28" });
     assert.match(message, /\nSemana del 21 dic\. al 27 dic\.\n/);
     assert.match(message, /Pago registrado: Pago móvil, Bs 27\.500,00 \(26 dic\.\)$/);
+  });
+});
+
+describe("el resumen solo muestra lo que gana la empleada", () => {
+  it("detalla su parte por día y por servicio, sin montos de la clienta ni porcentajes", () => {
+    const message = payrollMessage(row(), period);
+    assert.equal(
+      message,
+      [
+        "Hola, Ana. Este es tu resumen en *Peque Nails*.",
+        "Del 21 dic. al 23 dic. (hasta hoy)",
+        "",
+        "*Tu ganancia por día*",
+        "lun 21: Manos $8,00 + Pies $5,00",
+        "mié 23: Manos $12,00",
+        "",
+        "*Resumen*",
+        "Manos: $20,00",
+        "Pies: $5,00",
+        "*Total a cobrar: $25,00*",
+      ].join("\n")
+    );
+    assert.doesNotMatch(message, /\$50,00|\$30,00|%/);
+  });
+  it("los días suman exactamente la comisión aunque haya redondeo", () => {
+    const detail = [{ label: "Manos", pct: 40, days: [10.01, 10.01, 10.01, 0, 0, 0, 0], total: 30.03, commission: 12.01 }];
+    const message = payrollMessage(row({ detail, gross_usd: 30.03, commission_usd: 12.01, net_usd: 12.01 }), period);
+    const daily = [...message.matchAll(/^\S+ \d+: Manos \$(\d+),(\d+)$/gm)].map((m) => Number(m[1]) * 100 + Number(m[2]));
+    assert.equal(daily.length, 3);
+    assert.equal(daily.reduce((a, b) => a + b, 0), 1201);
   });
 });

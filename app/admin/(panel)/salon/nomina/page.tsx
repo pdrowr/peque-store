@@ -100,7 +100,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 {closed && <span className="adm-status activo sal-paid">Pagada el {dayMonth(closed[0].paid_on)}</span>}
               </div>
               <div className="sal-scroll"><PaymentTable rows={rows} owed={owed} workers={team.workers} week={week} today={now} /></div>
-              <p className="adm-muted sal-gap">«Enviar resumen» abre WhatsApp con el mensaje ya escrito: los servicios de cada día, los vales y el total a cobrar.</p>
+              <p className="adm-muted sal-gap">«Enviar resumen» abre WhatsApp con el mensaje ya escrito: lo que gana cada día por servicio, los vales y el total a cobrar. No incluye el monto que pagó la clienta.</p>
               {closed && <div className="sal-gap"><ReopenButton week={week} /></div>}
             </section>
           )}
