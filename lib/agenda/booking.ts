@@ -1,0 +1,87 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { addDays, isDay, today } from "@/lib/salon/dates";
+import { getBusy, getConfig, getOffer, getSchedule } from "./data";
+import { normalizePhone } from "./messages";
+import { leastBusy, workersByStart } from "./slots";
+import { earliestStart } from "./time";
+import type { OpenDay } from "./types";
+
+export const TAKEN = "Esa hora ya no está libre. Elige otra.";
+const OVERLAP_CODE = "23P01";
+const CHECK_CODE = "23514";
+const RAISED_CODE = "P0001";
+
+export class BookingError extends Error {}
+
+const selection = { workerId: z.string().uuid().nullable(), serviceIds: z.array(z.string().uuid()).min(1, "Elige al menos un servicio").max(8).refine((ids) => new Set(ids).size === ids.length) };
+
+export const slotsSchema = z.object(selection);
+export type SlotsInput = z.infer<typeof slotsSchema>;
+
+const base = {
+  ...selection,
+  day: z.string().refine(isDay, "Fecha inválida"),
+  starts: z.number().int().min(0).max(1439),
+  name: z.string().trim().min(2, "Escribe el nombre").max(80),
+};
+const phone = z.string().max(30).transform((raw, ctx) => {
+  const digits = normalizePhone(raw);
+  if (!digits) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Revisa el número de WhatsApp. Ejemplo: 0412 000 0000" });
+  return digits;
+});
+
+export const requestSchema = z.object({ ...base, phone });
+export const manualSchema = z.object({ ...base, phone: z.union([z.literal("").transform(() => null), phone]) });
+export type BookingInput = z.input<typeof requestSchema>;
+
+export type SlotsResult = { ok: true; days: OpenDay[] } | { ok: false; error: string };
+export type BookingResult = { ok: true; id: string; workerName: string } | { ok: false; error: string };
+
+type Options = { bySalon: boolean };
+
+async function loadSlots(supabase: SupabaseClient, { workerId, serviceIds }: SlotsInput, { bySalon }: Options, onlyDay?: string) {
+  const [config, offer] = await Promise.all([getConfig(supabase), getOffer(supabase)]);
+  if (!config.enabled && !bySalon) throw new BookingError("Por ahora no estamos recibiendo reservas.");
+  const services = offer.services.filter((s) => serviceIds.includes(s.id));
+  if (services.length !== serviceIds.length) throw new BookingError("Uno de los servicios ya no está disponible.");
+  const workerIds = offer.workers.map((w) => w.id).filter((id) => (!workerId || id === workerId) && services.every((s) => s.worker_ids.includes(id)));
+
+  const first = today();
+  const all = Array.from({ length: config.horizon_days + 1 }, (_, i) => addDays(first, i));
+  const days = onlyDay ? all.filter((d) => d === onlyDay) : all;
+  const [schedule, busy] = await Promise.all([getSchedule(supabase, first), getBusy(supabase, first, all.at(-1)!)]);
+  const minutes = services.reduce((total, s) => total + s.minutes, 0);
+  const slots = days.map((day) => ({ day, byStart: workersByStart({ ...schedule, day, workerIds, busy, minutes, earliest: earliestStart(day, bySalon ? 0 : config.lead_hours) }) }));
+  return { slots, busy, workers: offer.workers };
+}
+
+export async function findOpenDays(supabase: SupabaseClient, input: SlotsInput, options: Options): Promise<SlotsResult> {
+  const { slots } = await loadSlots(supabase, input, options);
+  return { ok: true, days: slots.map(({ day, byStart }) => ({ day, starts: [...byStart.keys()] })) };
+}
+
+export async function book(supabase: SupabaseClient, input: z.output<typeof manualSchema>, options: Options): Promise<BookingResult> {
+  const { slots, busy, workers } = await loadSlots(supabase, input, options, input.day);
+  const workerId = leastBusy(slots[0]?.byStart.get(input.starts) ?? [], input.day, busy);
+  if (!workerId) return { ok: false, error: TAKEN };
+  const { data, error } = await supabase.rpc("agenda_book", {
+    p_worker: workerId,
+    p_day: input.day,
+    p_starts: input.starts,
+    p_services: input.serviceIds,
+    p_name: input.name,
+    p_phone: input.phone,
+    p_status: options.bySalon ? "confirmed" : "pending",
+  });
+  if (error?.code === OVERLAP_CODE) return { ok: false, error: TAKEN };
+  if (error?.code === RAISED_CODE) return { ok: false, error: error.message };
+  if (error) throw new Error(error.message);
+  return { ok: true, id: data as string, workerName: workers.find((w) => w.id === workerId)!.name };
+}
+
+export function moveResult(error: { code?: string; message: string } | null) {
+  if (error?.code === OVERLAP_CODE) return { error: { message: "Esa persona ya tiene una cita a esa hora." } };
+  if (error?.code === CHECK_CODE) return { error: { message: "La cita terminaría después de la medianoche." } };
+  return { error };
+}

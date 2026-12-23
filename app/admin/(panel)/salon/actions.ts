@@ -1,16 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/admin";
 import { addDays, dayMonth, isDay, today, weekStart } from "@/lib/salon/dates";
 import { ensureDay, fillMissingBcv, getWeekPayroll } from "@/lib/salon/data";
 import { cents } from "@/lib/salon/money";
+import { mutate, notFound } from "@/lib/salon/mutate";
 import { fetchBcvRates } from "@/lib/salon/rates";
 import { METHOD_KEYS, METHODS } from "@/lib/salon/types";
 import { createClient } from "@/lib/supabase/server";
-
-export type SalonResult = { ok: true } | { ok: false; error: string };
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -20,22 +17,6 @@ const method = z.enum(METHOD_KEYS);
 const text = (max: number) => z.string().trim().min(1, "Falta la descripción").max(max);
 const day = z.string().refine(isDay, "Fecha inválida").refine((d) => d <= today(), "La fecha no puede ser futura");
 const week = z.string().refine((d) => isDay(d) && weekStart(d) === d, "Semana inválida");
-
-async function mutate<S extends z.ZodTypeAny>(schema: S, input: unknown, run: (supabase: Client, data: z.output<S>) => Promise<{ error: { message: string } | null } | void>): Promise<SalonResult> {
-  await requireAdmin();
-  const parsed = schema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  try {
-    const result = await run(await createClient(), parsed.data);
-    if (result?.error) return { ok: false, error: result.error.message };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "No se pudo guardar" };
-  }
-  revalidatePath("/admin/salon", "layout");
-  return { ok: true };
-}
-
-const notFound = { error: { message: "No se encontró el registro. Actualiza la página." } };
 
 const deleteFrom = async (table: "salon_expenses" | "salon_advances", id: unknown) =>
   mutate(uuid, id, async (supabase, rowId) => {

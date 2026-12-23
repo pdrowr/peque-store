@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { AgendaBoard } from "@/components/admin/agenda/AgendaBoard";
+import { PeriodNav } from "@/components/admin/salon/PeriodNav";
+import { getAppointments, getRequests, getSchedule, getServices } from "@/lib/agenda/data";
+import { getTeam, isWeekClosed } from "@/lib/salon/data";
+import { isDay, today, weekStart } from "@/lib/salon/dates";
+import { createClient } from "@/lib/supabase/server";
+
+export default async function AgendaPage({ searchParams }: { searchParams: Promise<{ dia?: string; cita?: string }> }) {
+  const { dia, cita } = await searchParams;
+  const now = today();
+  const day = isDay(dia) ? dia : now;
+  const supabase = await createClient();
+  const [{ workers, lines }, appointments, requests, schedule, services, weekClosed] = await Promise.all([
+    getTeam(supabase),
+    getAppointments(supabase, day),
+    getRequests(supabase),
+    getSchedule(supabase, day < now ? day : now),
+    getServices(supabase),
+    isWeekClosed(supabase, weekStart(day)),
+  ]);
+  return (
+    <>
+      <div className="ag-top">
+        <PeriodNav mode="dia" value={day} basePath="/admin/salon/agenda" />
+        {day !== now && <Link href="/admin/salon/agenda" className="adm-link-btn">Ir a hoy</Link>}
+        <Link href="/admin/salon/agenda/nueva" className="btn-primary">Nueva cita</Link>
+      </div>
+      <AgendaBoard key={`${day}-${cita ?? ""}`} day={day} today={now} initial={cita ?? null} workers={workers} lines={lines} services={services} appointments={appointments} requests={requests} schedule={schedule} weekClosed={weekClosed} />
+    </>
+  );
+}

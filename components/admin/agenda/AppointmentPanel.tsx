@@ -1,0 +1,130 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { approveAppointment, cancelAppointment, completeAppointment, moveAppointment, rejectAppointment } from "@/app/admin/(panel)/salon/agenda/actions";
+import { appointmentMessage, formatPhone, totalUsd, whatsappLink } from "@/lib/agenda/messages";
+import { shiftsFor, shiftsLabel } from "@/lib/agenda/slots";
+import { formatClock, toClock, toMinutes } from "@/lib/agenda/time";
+import type { Appointment, AppointmentStatus, Exception, Service, WorkerHours } from "@/lib/agenda/types";
+import { formatUsd } from "@/lib/salon/money";
+import { DEFAULT_METHOD, type Line, type Method, type Worker } from "@/lib/salon/types";
+import type { SalonResult } from "@/lib/salon/mutate";
+import { MethodSelect } from "../salon/MoneyFields";
+import { useSave } from "../salon/useSave";
+
+const STATUS: Record<AppointmentStatus, string> = { pending: "Por aprobar", confirmed: "Confirmada", done: "Atendida", rejected: "Rechazada", cancelled: "Cancelada" };
+
+type Props = {
+  appointment: Appointment;
+  workers: Worker[];
+  lines: Line[];
+  services: Service[];
+  schedule: { hours: WorkerHours[]; exceptions: Exception[] };
+  today: string;
+  weekClosed: boolean;
+};
+
+export function AppointmentPanel({ appointment, workers, lines, services, schedule, today, weekClosed }: Props) {
+  const router = useRouter();
+  const { error, setError, pending, save } = useSave();
+  const [day, setDay] = useState(appointment.day);
+  const [clock, setClock] = useState(toClock(appointment.starts));
+  const [workerId, setWorkerId] = useState(appointment.worker_id);
+  const [method, setMethod] = useState<Method>(DEFAULT_METHOD);
+  const [isCredit, setIsCredit] = useState(false);
+  const [dropping, setDropping] = useState(false);
+
+  const { id, status, client_name, client_phone, items } = appointment;
+  const nameOf = (workerKey: string) => workers.find((w) => w.id === workerKey)?.name ?? "—";
+  const open = status === "pending" || status === "confirmed";
+  const moved = day !== appointment.day || clock !== toClock(appointment.starts) || workerId !== appointment.worker_id;
+  const starts = toMinutes(clock);
+  const shifts = day ? shiftsFor(workerId, day, schedule) : [];
+  const ends = (starts ?? 0) + appointment.ends - appointment.starts;
+  const outside = moved && starts !== null && !shifts.some(([from, to]) => starts >= from && ends <= to);
+  const canDo = (worker: Worker) => worker.active && items.every((i) => services.find((s) => s.id === i.service_id)?.line_ids.some((l) => lines.find((line) => line.id === l)?.worker_id === worker.id));
+  const linkFor = (next: AppointmentStatus) => (client_phone ? whatsappLink(client_phone, appointmentMessage({ ...appointment, status: next }, nameOf(appointment.worker_id))) : null);
+
+  const saveAndNotify = (run: () => Promise<SalonResult>, next: AppointmentStatus) => {
+    const link = linkFor(next);
+    // Browsers block a window opened after the save finishes, so it is opened with the click and filled in later.
+    const chat = link ? window.open("", "_blank") : null;
+    save(async () => {
+      const result = await run().catch((e) => { chat?.close(); throw e; });
+      if (!chat || !link) return result;
+      if (result.ok) { chat.opener = null; chat.location.href = link; } else chat.close();
+      return result;
+    });
+  };
+
+  const move = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (starts === null || !day) { setError("Escribe el día y la hora."); return; }
+    save(() => moveAppointment({ id, worker_id: workerId, day, starts }), () => { if (day !== appointment.day) router.push(`/admin/salon/agenda?dia=${day}&cita=${id}`); });
+  };
+
+  const notice = !["done", "pending"].includes(status) && linkFor(status);
+  const canComplete = status === "confirmed" || (status === "done" && !appointment.visit_id);
+
+  return (
+    <div className="ag-panel">
+      <div>
+        <span className={`ag-state ${status}`}>{STATUS[status]}</span>
+        <h2>{client_name}</h2>
+        <p className="adm-muted">{client_phone ? <a href={`https://wa.me/${client_phone}`} target="_blank" rel="noreferrer">{formatPhone(client_phone)}</a> : "Sin WhatsApp"}</p>
+        <p className="adm-muted">Con {nameOf(appointment.worker_id)}, {formatClock(appointment.starts)} a {formatClock(appointment.ends)}</p>
+      </div>
+      <ul className="adm-list">
+        {items.map((i) => <li key={i.id}><span>{i.name}</span><strong>{formatUsd(i.price_usd)}</strong></li>)}
+        <li className="sal-total"><span>Total</span><strong>{formatUsd(totalUsd(items))}</strong></li>
+      </ul>
+
+      {open && (
+        <form className="ag-move" onSubmit={move}>
+          <label className="ag-field wide"><span className="ag-label">Día</span><input className="adm-input" type="date" required value={day} onChange={(e) => setDay(e.target.value)} /></label>
+          <label className="ag-field"><span className="ag-label">Hora</span><input className="adm-input ag-time" type="time" required value={clock} onChange={(e) => setClock(e.target.value)} /></label>
+          <label className="ag-field"><span className="ag-label">Con</span>
+            <select className="adm-input" value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
+              {workers.filter((w) => w.id === appointment.worker_id || canDo(w)).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+            </select>
+          </label>
+          {outside && <p className="adm-muted wide">Fuera del horario de {nameOf(workerId)} ese día ({shiftsLabel(shifts)}). Puedes guardarla igual.</p>}
+          {moved && <button type="submit" className="btn-primary wide" disabled={pending}>{pending ? "Guardando…" : "Guardar cambio"}</button>}
+        </form>
+      )}
+
+      {error && <p className="fld-err" role="alert">{error}</p>}
+
+      {status === "pending" && !moved && (
+        <button type="button" className="btn-primary ok" disabled={pending} onClick={() => saveAndNotify(() => approveAppointment(id), "confirmed")}>{client_phone ? "Aprobar y avisar por WhatsApp" : "Aprobar"}</button>
+      )}
+
+      {canComplete && !moved && appointment.day <= today && (weekClosed
+        ? <p className="adm-muted">Esta semana ya está cerrada en nómina. Reábrela para pasar la cita al Diario.</p>
+        : (
+          <div className="ag-complete">
+            {status === "done" && <p className="adm-muted">El registro de esta cita se borró del Diario.</p>}
+            <MethodSelect label="Método de pago" value={method} onChange={setMethod} />
+            <label className="adm-check"><input type="checkbox" checked={isCredit} disabled={pending} onChange={(e) => setIsCredit(e.target.checked)} /> Queda pendiente de pago</label>
+            <button type="button" className="btn-primary ok" disabled={pending} onClick={() => save(() => completeAppointment({ id, method, is_credit: isCredit }))}>{pending ? "Guardando…" : "Atendida, pasar al Diario"}</button>
+          </div>
+        ))}
+      {status === "done" && appointment.visit_id && <Link href={`/admin/salon?dia=${appointment.day}`} className="btn-ghost ag-center">Ver en el Diario</Link>}
+
+      {notice && !moved && <a href={notice} target="_blank" rel="noreferrer" className="btn-ghost ag-center">Escribir por WhatsApp</a>}
+
+      {open && !moved && (dropping ? (
+        <div className="ag-drop">
+          <p>{status === "pending" ? "¿Rechazar esta solicitud?" : "¿Cancelar esta cita?"} La hora queda libre y no se puede deshacer.</p>
+          <span className="adm-row-actions">
+            <button type="button" className="btn-mini danger-solid" disabled={pending} onClick={() => (status === "pending" ? saveAndNotify(() => rejectAppointment(id), "rejected") : saveAndNotify(() => cancelAppointment(id), "cancelled"))}>{status === "pending" ? "Sí, rechazar" : "Sí, cancelar"}{client_phone && " y avisar"}</button>
+            {client_phone && <button type="button" className="btn-mini ghost" disabled={pending} onClick={() => save(() => (status === "pending" ? rejectAppointment(id) : cancelAppointment(id)))}>Sin avisar</button>}
+            <button type="button" className="btn-mini ghost" disabled={pending} onClick={() => setDropping(false)}>Volver</button>
+          </span>
+        </div>
+      ) : <button type="button" className="btn-mini ghost danger" disabled={pending} onClick={() => setDropping(true)}>{status === "pending" ? "Rechazar" : "Cancelar cita"}</button>)}
+    </div>
+  );
+}

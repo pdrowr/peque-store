@@ -1,0 +1,52 @@
+import { formatClock, weekdayOf } from "./time";
+import type { Busy, Exception, Shift, WorkerHours } from "./types";
+
+const STEP = 30;
+
+type Schedule = { hours: WorkerHours[]; exceptions: Exception[] };
+
+export function shiftsFor(workerId: string, day: string, { hours, exceptions }: Schedule): Shift[] {
+  const today = exceptions.filter((e) => e.day === day);
+  const exception = today.find((e) => e.worker_id === workerId) ?? today.find((e) => e.worker_id === null);
+  if (exception) return exception.shifts;
+  const weekday = weekdayOf(day);
+  return hours.find((h) => h.worker_id === workerId && h.weekday === weekday)?.shifts ?? [];
+}
+
+export function freeStarts(shifts: Shift[], busy: Pick<Busy, "starts" | "ends">[], minutes: number, earliest: number): number[] {
+  if (minutes <= 0) return [];
+  return shifts.flatMap(([open, close]) => {
+    const starts: number[] = [];
+    for (let start = open; start + minutes <= close; start += STEP) {
+      if (start >= earliest && !busy.some((b) => start < b.ends && start + minutes > b.starts)) starts.push(start);
+    }
+    return starts;
+  });
+}
+
+type DayQuery = Schedule & { day: string; workerIds: string[]; busy: Busy[]; minutes: number; earliest: number };
+
+export function workersByStart({ day, workerIds, busy, minutes, earliest, ...schedule }: DayQuery): Map<number, string[]> {
+  const byStart = new Map<number, string[]>();
+  for (const id of workerIds) {
+    const taken = busy.filter((b) => b.worker_id === id && b.day === day);
+    for (const start of freeStarts(shiftsFor(id, day, schedule), taken, minutes, earliest)) {
+      byStart.set(start, [...(byStart.get(start) ?? []), id]);
+    }
+  }
+  return new Map([...byStart].sort(([a], [b]) => a - b));
+}
+
+export function leastBusy(workerIds: string[], day: string, busy: Busy[]): string | undefined {
+  const load = (id: string) => busy.filter((b) => b.worker_id === id && b.day === day).reduce((total, b) => total + b.ends - b.starts, 0);
+  return [...workerIds].sort((a, b) => load(a) - load(b))[0];
+}
+
+export function shiftsError(shifts: Shift[]): string | null {
+  if (shifts.some(([start, end]) => start >= end)) return "Cada turno debe terminar después de empezar.";
+  const sorted = [...shifts].sort(([a], [b]) => a - b);
+  if (sorted.some(([start], i) => i > 0 && start < sorted[i - 1][1])) return "Hay turnos que se cruzan el mismo día.";
+  return null;
+}
+
+export const shiftsLabel = (shifts: Shift[]) => (shifts.length === 0 ? "No atiende" : shifts.map(([start, end]) => `${formatClock(start)} a ${formatClock(end)}`).join(" y "));

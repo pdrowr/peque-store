@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addDays, dayMonth, longDay, weekStart } from "@/lib/salon/dates";
 
-type Props = { mode: "dia" | "semana"; value: string; today: string; basePath: string };
+type Props = { mode: "dia" | "semana"; value: string; today?: string; basePath: string };
 
 export function PeriodNav({ mode, value, today, basePath }: Props) {
   const router = useRouter();
@@ -26,7 +26,7 @@ export function PeriodNav({ mode, value, today, basePath }: Props) {
           onChange={(e) => e.target.value && router.push(href(mode === "dia" ? e.target.value : weekStart(e.target.value)))}
         />
       </label>
-      {next <= today
+      {!today || next <= today
         ? <Link href={href(next)} className="btn-mini ghost" aria-label={`${name} siguiente`}>→</Link>
         : <button type="button" className="btn-mini ghost" disabled aria-label={`${name} siguiente`}>→</button>}
     </div>

@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import { BookingFlow } from "@/components/booking/BookingFlow";
+import { getConfig, getOffer } from "@/lib/agenda/data";
+import { getDayRate } from "@/lib/salon/data";
+import { today } from "@/lib/salon/dates";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { hasSupabase, supabaseServiceKey } from "@/lib/supabase/env";
+import { findSlots, requestAppointment } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+const description = "Elige con quién atenderte, tus servicios y la hora.";
+export const metadata: Metadata = {
+  title: "Reserva tu cita · Peque Nails",
+  description,
+  openGraph: { siteName: "Peque Nails", title: "Reserva tu cita · Peque Nails", description, type: "website" },
+};
+
+async function loadPage() {
+  if (!hasSupabase() || !supabaseServiceKey) return null;
+  const supabase = createAdminClient();
+  try {
+    const [config, offer] = await Promise.all([getConfig(supabase), getOffer(supabase)]);
+    if (!config.enabled || offer.services.length === 0) return null;
+    const rate = await getDayRate(supabase, today()).catch(() => null);
+    return { offer, rate: rate?.rate ?? null };
+  } catch (e) {
+    console.error("booking page failed:", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+export default async function BookingPage() {
+  const page = await loadPage();
+  return (
+    <div className="bk-page">
+      <header className="bk-head">
+        <Image src="/mark-peque-shop.png" alt="" width={20} height={34} priority />
+        <span><strong>Peque Nails</strong><small>Reserva tu cita</small></span>
+      </header>
+      {page
+        ? <BookingFlow mode="client" offer={page.offer} rate={page.rate} findSlots={findSlots} book={requestAppointment} />
+        : <main className="bk-main"><h1>Por ahora no estamos recibiendo reservas</h1><p className="bk-sub">Escríbenos por WhatsApp y te ayudamos a buscar una hora.</p></main>}
+    </div>
+  );
+}

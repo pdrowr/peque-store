@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { SalonResult } from "@/app/admin/(panel)/salon/actions";
+import type { SalonResult } from "@/lib/salon/mutate";
 
 export function useSave() {
   const [error, setError] = useState<string | null>(null);

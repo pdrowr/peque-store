@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { SalonResult } from "@/app/admin/(panel)/salon/actions";
+import type { SalonResult } from "@/lib/salon/mutate";
 import { useSave } from "./useSave";
 
 export function DeleteButton({ what, action }: { what: string; action: () => Promise<SalonResult> }) {

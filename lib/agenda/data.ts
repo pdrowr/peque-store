@@ -1,0 +1,86 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { today } from "@/lib/salon/dates";
+import type { Line, Worker } from "@/lib/salon/types";
+import type { AgendaConfig, Appointment, AppointmentItem, Busy, Exception, PublicService, Service, WorkerHours } from "./types";
+import { HOLDS_SLOT } from "./types";
+
+type Result = { data: unknown; error: { message: string } | null };
+
+const unwrap = <T>({ data, error }: Result): T => {
+  if (error) throw new Error(error.message);
+  return data as T;
+};
+
+const APPOINTMENT_COLUMNS = "id, worker_id, day, starts, ends, client_name, client_phone, status, visit_id";
+
+export async function getConfig(supabase: SupabaseClient): Promise<AgendaConfig> {
+  return unwrap(await supabase.from("agenda_config").select("enabled, lead_hours, horizon_days").single());
+}
+
+export async function getServices(supabase: SupabaseClient): Promise<Service[]> {
+  const [services, links] = await Promise.all([
+    supabase.from("agenda_services").select("id, name, category, minutes, price_usd, active").order("category").order("name"),
+    supabase.from("agenda_service_lines").select("service_id, line_id"),
+  ]);
+  const lines = unwrap<{ service_id: string; line_id: string }[]>(links);
+  return unwrap<Omit<Service, "line_ids">[]>(services).map((s) => ({ ...s, line_ids: lines.filter((l) => l.service_id === s.id).map((l) => l.line_id) }));
+}
+
+export async function getSchedule(supabase: SupabaseClient, from: string): Promise<{ hours: WorkerHours[]; exceptions: Exception[] }> {
+  const [hours, exceptions] = await Promise.all([
+    supabase.from("agenda_hours").select("worker_id, weekday, shifts"),
+    supabase.from("agenda_exceptions").select("id, day, worker_id, shifts").gte("day", from).order("day"),
+  ]);
+  return { hours: unwrap(hours), exceptions: unwrap(exceptions) };
+}
+
+export async function getBusy(supabase: SupabaseClient, from: string, to: string): Promise<Busy[]> {
+  return unwrap(await supabase.from("agenda_appointments").select("worker_id, day, starts, ends").gte("day", from).lte("day", to).in("status", HOLDS_SLOT));
+}
+
+async function withItems(supabase: SupabaseClient, result: Result): Promise<Appointment[]> {
+  const appointments = unwrap<Omit<Appointment, "items">[]>(result);
+  if (appointments.length === 0) return [];
+  const items = unwrap<AppointmentItem[]>(
+    await supabase.from("agenda_items").select("id, appointment_id, service_id, line_id, name, minutes, price_usd").in("appointment_id", appointments.map((a) => a.id)).order("name")
+  );
+  return appointments.map((a) => ({ ...a, items: items.filter((i) => i.appointment_id === a.id) }));
+}
+
+export async function getAppointments(supabase: SupabaseClient, day: string): Promise<Appointment[]> {
+  return withItems(supabase, await supabase.from("agenda_appointments").select(APPOINTMENT_COLUMNS).eq("day", day).order("starts"));
+}
+
+export async function getAppointment(supabase: SupabaseClient, id: string): Promise<Appointment | null> {
+  const [appointment] = await withItems(supabase, await supabase.from("agenda_appointments").select(APPOINTMENT_COLUMNS).eq("id", id));
+  return appointment ?? null;
+}
+
+export async function getRequests(supabase: SupabaseClient): Promise<Omit<Appointment, "items">[]> {
+  return unwrap(await supabase.from("agenda_appointments").select(APPOINTMENT_COLUMNS).eq("status", "pending").gte("day", today()).order("day").order("starts"));
+}
+
+export async function countRequests(supabase: SupabaseClient): Promise<number> {
+  const { count } = await supabase.from("agenda_appointments").select("id", { count: "exact", head: true }).eq("status", "pending").gte("day", today());
+  return count ?? 0;
+}
+
+export type Offer = { workers: { id: string; name: string }[]; services: PublicService[] };
+
+export async function getOffer(supabase: SupabaseClient): Promise<Offer> {
+  const [services, workersResult, linesResult] = await Promise.all([
+    getServices(supabase),
+    supabase.from("salon_workers").select("id, name").eq("active", true).order("sort_order").order("name"),
+    supabase.from("salon_lines").select("id, worker_id").eq("active", true),
+  ]);
+  const workers = unwrap<Pick<Worker, "id" | "name">[]>(workersResult);
+  const lines = unwrap<Pick<Line, "id" | "worker_id">[]>(linesResult);
+  const offered = services
+    .filter((s) => s.active)
+    .map(({ id, name, category, minutes, price_usd, line_ids }) => ({
+      id, name, category, minutes, price_usd,
+      worker_ids: workers.filter((w) => lines.some((l) => l.worker_id === w.id && line_ids.includes(l.id))).map((w) => w.id),
+    }))
+    .filter((s) => s.worker_ids.length > 0);
+  return { workers: workers.filter((w) => offered.some((s) => s.worker_ids.includes(w.id))), services: offered };
+}
