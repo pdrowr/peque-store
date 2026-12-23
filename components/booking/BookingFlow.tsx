@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { BookingInput, BookingResult, SlotsInput, SlotsResult } from "@/lib/agenda/booking";
 import type { Offer } from "@/lib/agenda/data";
-import { formatPhone, normalizePhone, totalUsd } from "@/lib/agenda/messages";
+import { formatPhone, normalizePhone, requestMessage, totalUsd, whatsappLink } from "@/lib/agenda/messages";
 import { formatClock, formatDuration } from "@/lib/agenda/time";
 import type { OpenDay } from "@/lib/agenda/types";
 import { longDay } from "@/lib/salon/dates";
@@ -19,13 +19,14 @@ type Props = {
   mode: "client" | "salon";
   offer: Offer;
   rate: number | null;
+  salonPhone?: string | null;
   findSlots: (input: SlotsInput) => Promise<SlotsResult>;
   book: (input: BookingInput) => Promise<BookingResult>;
 };
 
 const Check = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
-export function BookingFlow({ mode, offer, rate, findSlots, book }: Props) {
+export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: Props) {
   const router = useRouter();
   const top = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState(1);
@@ -104,6 +105,12 @@ export function BookingFlow({ mode, offer, rate, findSlots, book }: Props) {
           <ul>{chosen.map((s) => <li key={s.id}><span>{s.name}</span><span>{formatUsd(s.price_usd)}</span></li>)}</ul>
           <div className="bk-total"><span>Total</span><strong>{formatUsd(total)}</strong></div>
         </section>
+        {salonPhone && (
+          <div className="bk-notify">
+            <a className="btn-primary wa big" target="_blank" rel="noreferrer" href={whatsappLink(salonPhone, requestMessage({ client_name: name, day: day!, starts: starts!, items: chosen }, booked))}>Avisar al salón por WhatsApp</a>
+            <p className="bk-hint">Así la ven más rápido. Tu solicitud ya quedó guardada aunque no escribas.</p>
+          </div>
+        )}
         <button type="button" className="bk-link" onClick={restart}>Reservar otra cita</button>
       </main>
     );

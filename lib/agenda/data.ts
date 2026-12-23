@@ -65,6 +65,11 @@ export async function countRequests(supabase: SupabaseClient): Promise<number> {
   return count ?? 0;
 }
 
+export async function getSalonPhone(supabase: SupabaseClient): Promise<string | null> {
+  const { data } = await supabase.from("settings").select("value").eq("key", "whatsapp_number").maybeSingle();
+  return data?.value.replace(/\D/g, "") || null;
+}
+
 export type Offer = { workers: { id: string; name: string }[]; services: PublicService[] };
 
 export async function getOffer(supabase: SupabaseClient): Promise<Offer> {

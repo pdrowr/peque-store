@@ -39,4 +39,18 @@ export function appointmentMessage(appointment: Appointment, workerName: string)
   ].join("\n");
 }
 
+type BookedRequest = Pick<Appointment, "client_name" | "day" | "starts"> & { items: { name: string; price_usd: number }[] };
+
+export const requestMessage = ({ client_name, day, starts, items }: BookedRequest, workerName: string) =>
+  [
+    `Hola, soy ${client_name.trim()}. Pedí una cita en *Peque Nails*:`,
+    "",
+    `*${longDay(day)}, ${formatClock(starts)}*`,
+    `Con ${workerName}`,
+    items.map((i) => i.name).join(" + "),
+    `Total: ${formatUsd(totalUsd(items))}`,
+    "",
+    "¿Me la confirman?",
+  ].join("\n");
+
 export const whatsappLink = (phone: string, text: string) => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;

@@ -716,6 +716,8 @@ h1,h2,h3,h4,p{margin:0;}
 .bk-done{text-align:center;padding-top:22px;}
 .bk-done-icon{width:72px;height:72px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;}
 .bk-nowrap{white-space:nowrap;}
+.bk-notify{text-align:center;}
+.bk-notify .btn-primary{margin-bottom:8px;}
 .bk-link{display:block;width:100%;padding:14px;font-size:15px;font-weight:600;color:var(--accent-deep);}
 .bk-inline{max-width:640px;padding:6px 6px 0;overflow:clip;}
 .bk-inline .bk-worker,.bk-inline .bk-services{background:var(--paper);}

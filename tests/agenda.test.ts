@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { appointmentMessage, formatPhone, normalizePhone, whatsappLink } from "@/lib/agenda/messages";
+import { appointmentMessage, formatPhone, normalizePhone, requestMessage, whatsappLink } from "@/lib/agenda/messages";
 import { freeStarts, leastBusy, shiftsError, shiftsFor, workersByStart } from "@/lib/agenda/slots";
 import { earliestStart, formatClock, formatDuration, minutesNow, toClock, toMinutes, weekdayOf } from "@/lib/agenda/time";
 import type { Appointment, Exception, WorkerHours } from "@/lib/agenda/types";
@@ -101,6 +101,12 @@ describe("WhatsApp de la cita", () => {
     assert.match(text, /Con Ana · 1 h 45 min/);
     assert.match(text, /Total: \$27,50/);
     assert.match(whatsappLink("584120000000", "a & b"), /^https:\/\/wa\.me\/584120000000\?text=a%20%26%20b$/);
+  });
+  it("la clienta avisa al salón con sus datos y los de la cita", () => {
+    const text = requestMessage(appointment, "Ana");
+    assert.match(text, /soy Clienta de prueba/);
+    assert.match(text, /miércoles.*23 de diciembre.*3:30 pm/i);
+    assert.match(text, /Con Ana\nSemipermanente \+ Pedicure\nTotal: \$27,50/);
   });
   it("avisa distinto si se rechaza o se cancela", () => {
     assert.match(appointmentMessage({ ...appointment, status: "rejected" }, "Ana"), /No podemos atenderte/);

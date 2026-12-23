@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { BookingFlow } from "@/components/booking/BookingFlow";
-import { getConfig, getOffer } from "@/lib/agenda/data";
+import { getConfig, getOffer, getSalonPhone } from "@/lib/agenda/data";
 import { getDayRate } from "@/lib/salon/data";
 import { today } from "@/lib/salon/dates";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,10 +21,10 @@ async function loadPage() {
   if (!hasSupabase() || !supabaseServiceKey) return null;
   const supabase = createAdminClient();
   try {
-    const [config, offer] = await Promise.all([getConfig(supabase), getOffer(supabase)]);
+    const [config, offer, salonPhone] = await Promise.all([getConfig(supabase), getOffer(supabase), getSalonPhone(supabase)]);
     if (!config.enabled || offer.services.length === 0) return null;
     const rate = await getDayRate(supabase, today()).catch(() => null);
-    return { offer, rate: rate?.rate ?? null };
+    return { offer, salonPhone, rate: rate?.rate ?? null };
   } catch (e) {
     console.error("booking page failed:", e instanceof Error ? e.message : e);
     return null;
@@ -40,7 +40,7 @@ export default async function BookingPage() {
         <span><strong>Peque Nails</strong><small>Reserva tu cita</small></span>
       </header>
       {page
-        ? <BookingFlow mode="client" offer={page.offer} rate={page.rate} findSlots={findSlots} book={requestAppointment} />
+        ? <BookingFlow mode="client" offer={page.offer} rate={page.rate} salonPhone={page.salonPhone} findSlots={findSlots} book={requestAppointment} />
         : <main className="bk-main"><h1>Por ahora no estamos recibiendo reservas</h1><p className="bk-sub">Escríbenos por WhatsApp y te ayudamos a buscar una hora.</p></main>}
     </div>
   );
