@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
 import { roundMoney } from "@/lib/format";
@@ -26,18 +25,18 @@ const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "color hex inválido");
 const slug = z.string().regex(/^[a-z0-9-]+$/, "solo minúsculas, números y guiones");
 
 // ---------------------------------------------------------------- auth
-export async function sendMagicLink(_: ActionState, formData: FormData): Promise<ActionState> {
-  const email = z.string().email().safeParse(String(formData.get("email") ?? "").trim());
-  if (!email.success) return fail("Correo inválido");
+const credentialsSchema = z.object({ email: z.string().trim().email(), password: z.string().min(1) });
+
+export async function signIn(_: ActionState, formData: FormData): Promise<ActionState> {
+  const credentials = credentialsSchema.safeParse({ email: formData.get("email"), password: formData.get("password") });
+  if (!credentials.success) return fail("Escribe tu correo y tu contraseña");
   const supabase = await createClient();
-  const origin = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "";
-  const next = String(formData.get("next") ?? "/admin");
-  const { error } = await supabase.auth.signInWithOtp({
-    email: email.data,
-    options: { emailRedirectTo: `${origin}/admin/auth/callback?next=${encodeURIComponent(next)}` },
-  });
-  if (error) return fail(error.message);
-  return { ok: true };
+  const { error } = await supabase.auth.signInWithPassword(credentials.data);
+  if (error?.code === "invalid_credentials") return fail("Correo o contraseña incorrectos");
+  if (error?.status === 429) return fail("Demasiados intentos. Espera unos minutos y vuelve a probar.");
+  if (error) return fail("No se pudo iniciar sesión. Inténtalo de nuevo.");
+  const next = String(formData.get("next") ?? "");
+  redirect(next.startsWith("/admin") ? next : "/admin");
 }
 
 export async function signOut() {

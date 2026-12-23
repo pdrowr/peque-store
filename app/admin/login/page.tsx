@@ -34,8 +34,6 @@ export default async function LoginPage({ searchParams }: Props) {
         ) : (
           <>
             {error === "forbidden" && <div className="adm-alert">Tu cuenta no tiene permisos de administrador.</div>}
-            {error === "link" && <div className="adm-alert">El enlace expiró o ya fue usado. Pide uno nuevo.</div>}
-            <p className="adm-muted">Te enviaremos un enlace de acceso a tu correo. Sin contraseñas.</p>
             <LoginForm next={next ?? "/admin"} />
           </>
         )}

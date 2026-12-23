@@ -27,15 +27,14 @@ y completa `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABA
    ```bash
    npm run seed
    ```
-4. En *Authentication → URL Configuration* agrega `http://localhost:3000/admin/auth/callback` y la URL de producción (`https://TU-APP.vercel.app/admin/auth/callback`) a *Redirect URLs*.
-5. Ejecuta también `supabase/migrations/20260911000003_admin_emails.sql`. Los correos listados en el ajuste `admin_emails` quedan como administradores automáticamente al iniciar sesión por primera vez. Para agregar otro admin:
+4. Ejecuta también `supabase/migrations/20260911000003_admin_emails.sql`. Los correos listados en el ajuste `admin_emails` quedan como administradores automáticamente al iniciar sesión por primera vez. Para agregar otro admin:
    ```sql
    update public.settings set value = 'uno@correo.cl,otro@correo.cl' where key = 'admin_emails';
    ```
    Si el usuario ya existía, además: `update public.profiles set role = 'admin' where email = 'otro@correo.cl';`
-6. Ejecuta `supabase/migrations/20260911000005_optional_customer_fields.sql` y `supabase/migrations/20260911000006_usd_prices.sql`.
-7. Ejecuta, en orden, `supabase/migrations/20261222000001_salon.sql`, `20261223000001_salon_single_rate.sql` y `20261223000002_salon_pending_visits.sql` (control del salón, ver más abajo).
-8. Entra a `/admin/login`, pide el enlace mágico con tu correo y ábrelo.
+5. Ejecuta `supabase/migrations/20260911000005_optional_customer_fields.sql` y `supabase/migrations/20260911000006_usd_prices.sql`.
+6. Ejecuta, en orden, `supabase/migrations/20261222000001_salon.sql`, `20261223000001_salon_single_rate.sql` y `20261223000002_salon_pending_visits.sql` (control del salón, ver más abajo).
+7. En *Authentication → Users → Add user* crea cada administrador con su correo y contraseña, marcando *Auto Confirm User*. Entra en `/admin/login`. Las contraseñas viven solo en Supabase: nunca en el código ni en este repositorio.
 
 ## Desplegar en Vercel
 
@@ -45,8 +44,6 @@ Para reproducirlo desde cero:
 
 1. Sube el repo a GitHub e impórtalo en [vercel.com/new](https://vercel.com/new). Framework: Next.js, sin cambios de build.
 2. Instala la integración de Supabase desde el Marketplace de Vercel y vincula el proyecto de Supabase existente. Eso crea las variables de entorno.
-3. Agrega `NEXT_PUBLIC_SITE_URL` con la URL final y redespliega.
-4. Agrega la URL de producción a los *Redirect URLs* de Supabase Auth (paso 4 de arriba).
 
 Para desarrollo local con la base real: `vercel env pull .env.local --environment=production`.
 
@@ -72,7 +69,7 @@ app/
   producto/[sku]/page.tsx  página de producto con metadata
   checkout/actions.ts      server action que guarda el pedido y arma el link de WhatsApp
   admin/
-    login/                 acceso por magic link
+    login/                 acceso con correo y contraseña
     auth/                  callback y signout
     (panel)/               resumen, productos, categorías, promos, pedidos, ajustes
     actions.ts             server actions del admin (validación con Zod + chequeo de rol)
