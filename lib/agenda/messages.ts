@@ -18,7 +18,7 @@ export const formatPhone = (phone: string) =>
 
 export const totalUsd = (items: { price_usd: number }[]) => sum(items.map((i) => i.price_usd));
 
-const firstName = (name: string) => name.trim().split(/\s+/)[0];
+export const firstName = (name: string) => name.trim().split(/\s+/)[0];
 
 export function appointmentMessage(appointment: Appointment, workerName: string): string {
   const { client_name, day, starts, ends, items, status } = appointment;

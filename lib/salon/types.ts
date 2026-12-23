@@ -13,7 +13,7 @@ export type RateKind = "USD" | "EUR";
 
 export const METHOD_KEYS = Object.keys(METHODS) as [Method, ...Method[]];
 
-export type Worker = { id: string; name: string; is_owner: boolean; active: boolean; sort_order: number };
+export type Worker = { id: string; name: string; is_owner: boolean; active: boolean; sort_order: number; phone?: string | null };
 export type Line = { id: string; worker_id: string; label: string; commission_pct: number; active: boolean; sort_order: number };
 export type Day = {
   day: string;

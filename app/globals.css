@@ -561,6 +561,11 @@ h1,h2,h3,h4,p{margin:0;}
 .sal-count{display:flex;flex-direction:column;gap:6px;margin-top:12px;}
 .sal-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 .sal-name{font-weight:700;flex:1 1 160px;}
+.sal-phone{flex:1 1 170px;}
+.sal-table tr:has(+ .sal-send) td{border-bottom:none;}
+.sal-table .sal-send td{padding-top:0;}
+.sal-send .btn-mini{display:inline-block;background:#25D366;color:#0B3B1E;text-decoration:none;}
+.sal-send .btn-mini:hover{background:#1DB954;}
 .sal-lines{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);}
 .sal-pct{display:inline-flex;align-items:center;gap:4px;font-weight:600;}
 .sal-pct .adm-input{width:76px;}

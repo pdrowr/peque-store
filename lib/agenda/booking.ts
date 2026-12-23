@@ -31,8 +31,10 @@ const phone = z.string().max(30).transform((raw, ctx) => {
   return digits;
 });
 
+export const optionalPhone = z.union([z.literal("").transform(() => null), phone]);
+
 export const requestSchema = z.object({ ...base, phone });
-export const manualSchema = z.object({ ...base, phone: z.union([z.literal("").transform(() => null), phone]) });
+export const manualSchema = z.object({ ...base, phone: optionalPhone });
 export type BookingInput = z.input<typeof requestSchema>;
 
 export type SlotsResult = { ok: true; days: OpenDay[] } | { ok: false; error: string };

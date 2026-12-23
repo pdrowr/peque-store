@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { AdvancePanel, ClosePanel, ReopenButton } from "@/components/admin/salon/PayrollPanels";
 import { PeriodNav } from "@/components/admin/salon/PeriodNav";
 import { WeekRate } from "@/components/admin/salon/WeekRate";
+import { whatsappLink } from "@/lib/agenda/messages";
 import { getWeekPayroll, getWeekRate } from "@/lib/salon/data";
 import { addDays, dayMonth, isDay, shortDay, today, weekDays, weekStart } from "@/lib/salon/dates";
+import { payrollMessage } from "@/lib/salon/messages";
 import { formatMoney, formatUsd, sum } from "@/lib/salon/money";
-import { METHODS, type ClosedPayrollRow, type PayrollRow } from "@/lib/salon/types";
+import { METHODS, type ClosedPayrollRow, type PayrollRow, type Worker } from "@/lib/salon/types";
 import { createClient } from "@/lib/supabase/server";
 
 const PAY_DAYS_SHOWN = 14;
@@ -28,24 +31,35 @@ function ProductionTable({ days, rows }: { days: string[]; rows: PayrollRow[] })
   );
 }
 
-function PaymentTable({ rows, owed }: { rows: (PayrollRow | ClosedPayrollRow)[]; owed: Record<string, number> }) {
+function SendSummary({ row, phone, week, today }: { row: PayrollRow | ClosedPayrollRow; phone?: string | null; week: string; today: string }) {
+  if (!phone) return <Link href="/admin/salon/equipo" aria-label={`Agregar el WhatsApp de ${row.worker_name}`}>Agregar WhatsApp</Link>;
+  return <a className="btn-mini" href={whatsappLink(phone, payrollMessage(row, { week, today }))} target="_blank" rel="noreferrer" aria-label={`Enviar resumen a ${row.worker_name} por WhatsApp`}>Enviar resumen</a>;
+}
+
+type PaymentTableProps = { rows: (PayrollRow | ClosedPayrollRow)[]; owed: Record<string, number>; workers: Worker[]; week: string; today: string };
+
+function PaymentTable({ rows, owed, workers, week, today }: PaymentTableProps) {
+  const phoneOf = (id: string) => workers.find((w) => w.id === id)?.phone;
   const hasCarry = rows.some((r) => r.carry_usd < 0);
   return (
     <table className="adm-table sal-table">
       <thead><tr><th>Nombre</th><th>Comisión</th><th>Vales</th>{hasCarry && <th>Saldo anterior</th>}<th>A pagar</th></tr></thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.worker_id}>
-            <td>
-              <span className="adm-strong">{r.worker_name}</span>
-              {owed[r.worker_id] > 0 && <small className="adm-muted sal-paid-detail">{formatUsd(owed[r.worker_id])} de su producción sin cobrar</small>}
-              {"paid_amount" in r && r.paid_amount > 0 && <small className="adm-muted sal-paid-detail">{METHODS[r.pay_method].label} {formatMoney(r.paid_amount, METHODS[r.pay_method].currency)}</small>}
-            </td>
-            <td>{formatUsd(r.commission_usd)}</td>
-            <td>{formatUsd(r.advances_usd === 0 ? 0 : -r.advances_usd)}</td>
-            {hasCarry && <td>{formatUsd(r.carry_usd)}</td>}
-            <td><strong>{formatUsd(r.net_usd)}</strong></td>
-          </tr>
+          <Fragment key={r.worker_id}>
+            <tr>
+              <td>
+                <span className="adm-strong">{r.worker_name}</span>
+                {owed[r.worker_id] > 0 && <small className="adm-muted sal-paid-detail">{formatUsd(owed[r.worker_id])} de su producción sin cobrar</small>}
+                {"paid_amount" in r && r.paid_amount > 0 && <small className="adm-muted sal-paid-detail">{METHODS[r.pay_method].label} {formatMoney(r.paid_amount, METHODS[r.pay_method].currency)}</small>}
+              </td>
+              <td>{formatUsd(r.commission_usd)}</td>
+              <td>{formatUsd(r.advances_usd === 0 ? 0 : -r.advances_usd)}</td>
+              {hasCarry && <td>{formatUsd(r.carry_usd)}</td>}
+              <td><strong>{formatUsd(r.net_usd)}</strong></td>
+            </tr>
+            <tr className="sal-send"><td colSpan={hasCarry ? 5 : 4}><SendSummary row={r} phone={phoneOf(r.worker_id)} week={week} today={today} /></td></tr>
+          </Fragment>
         ))}
       </tbody>
     </table>
@@ -85,7 +99,8 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                 <h2>Total a pagar</h2>
                 {closed && <span className="adm-status activo sal-paid">Pagada el {dayMonth(closed[0].paid_on)}</span>}
               </div>
-              <PaymentTable rows={rows} owed={owed} />
+              <div className="sal-scroll"><PaymentTable rows={rows} owed={owed} workers={team.workers} week={week} today={now} /></div>
+              <p className="adm-muted sal-gap">«Enviar resumen» abre WhatsApp con el mensaje ya escrito: los servicios de cada día, los vales y el total a cobrar.</p>
               {closed && <div className="sal-gap"><ReopenButton week={week} /></div>}
             </section>
           )}

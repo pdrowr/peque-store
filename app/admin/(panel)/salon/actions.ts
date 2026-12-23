@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { optionalPhone } from "@/lib/agenda/booking";
 import { addDays, dayMonth, isDay, today, weekStart } from "@/lib/salon/dates";
 import { ensureDay, fillMissingBcv, getWeekPayroll } from "@/lib/salon/data";
 import { cents } from "@/lib/salon/money";
@@ -191,7 +192,7 @@ export async function reopenWeek(input: string) {
   });
 }
 
-const workerSchema = z.object({ id: uuid.nullable(), name: text(60), is_owner: z.boolean(), active: z.boolean() });
+const workerSchema = z.object({ id: uuid.nullable(), name: text(60), phone: optionalPhone, is_owner: z.boolean(), active: z.boolean() });
 
 export async function saveWorker(input: z.input<typeof workerSchema>) {
   return mutate(workerSchema, input, async (supabase, { id, ...data }) => {
