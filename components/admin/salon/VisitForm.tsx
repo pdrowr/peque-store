@@ -2,21 +2,24 @@
 
 import { useState } from "react";
 import { saveVisit } from "@/app/admin/(panel)/salon/actions";
-import { amountToInput, cents, formatUsd, parseAmount, toUsd } from "@/lib/salon/money";
-import { DEFAULT_METHOD, METHODS, type Method, type Visit } from "@/lib/salon/types";
-import { AmountInput, MethodSelect, methodSymbol } from "./MoneyFields";
+import { amountToInput, cents, formatUsd, formatVes, fromUsd, parseAmount, toUsd } from "@/lib/salon/money";
+import { DEFAULT_METHOD, METHODS, type Charge, type Method, type Visit } from "@/lib/salon/types";
+import { AmountInput, MethodSelect } from "./MoneyFields";
 import { useSave } from "./useSave";
 
 export type LineOption = { id: string; name: string; active: boolean };
-type Entry = { key: number; lineId: string; method: Method; raw: string };
+type Entry = { key: number; lineId: string; method: Method; raw: string; saved?: Charge };
 
 type Props = { day: string; rate: number | null; lines: LineOption[]; visit?: Visit; onDone?: () => void };
 
-function initialEntries(lines: LineOption[], visit?: Visit): Entry[] {
+const isVes = (method: Method) => METHODS[method].currency === "VES";
+const chargeToInput = (charge: Charge, rate: number | null) => amountToInput(cents(toUsd(charge.amount, charge.method, rate ?? 1)));
+
+function initialEntries(lines: LineOption[], rate: number | null, visit?: Visit): Entry[] {
   return lines
     .flatMap((line) => {
       const charges = visit?.salon_charges.filter((c) => c.line_id === line.id) ?? [];
-      if (charges.length > 0) return charges.map((c) => ({ lineId: line.id, method: c.method, raw: amountToInput(c.amount) }));
+      if (charges.length > 0) return charges.map((c) => ({ lineId: line.id, method: c.method, raw: chargeToInput(c, rate), saved: c }));
       return line.active ? [{ lineId: line.id, method: DEFAULT_METHOD, raw: "" }] : [];
     })
     .map((entry, key) => ({ ...entry, key }));
@@ -24,7 +27,7 @@ function initialEntries(lines: LineOption[], visit?: Visit): Entry[] {
 
 export function VisitForm({ day, rate, lines, visit, onDone }: Props) {
   const [description, setDescription] = useState(visit?.description ?? "");
-  const [entries, setEntries] = useState(() => initialEntries(lines, visit));
+  const [entries, setEntries] = useState(() => initialEntries(lines, rate, visit));
   const [isCredit, setIsCredit] = useState(visit?.is_credit ?? false);
   const { error, setError, pending, save } = useSave();
 
@@ -38,16 +41,18 @@ export function VisitForm({ day, rate, lines, visit, onDone }: Props) {
     });
 
   const filled = entries.filter((e) => e.raw.trim() !== "");
-  const usdOf = (e: Entry) => {
-    const amount = parseAmount(e.raw);
-    if (amount == null || (METHODS[e.method].currency === "VES" && !rate)) return null;
-    return cents(toUsd(amount, e.method, rate ?? 1));
+  const amountOf = (e: Entry) => {
+    // Converting a saved Bs amount to dollars and back would shift it by some cents.
+    if (e.saved && isVes(e.saved.method) === isVes(e.method) && e.raw === chargeToInput(e.saved, rate)) return e.saved.amount;
+    const usd = parseAmount(e.raw);
+    return usd == null || (isVes(e.method) && !rate) ? null : fromUsd(usd, e.method, rate ?? 1);
   };
-  const total = cents(filled.reduce((acc, e) => acc + (usdOf(e) ?? 0), 0));
+  const total = cents(filled.reduce((acc, e) => acc + (parseAmount(e.raw) ?? 0), 0));
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (filled.some((e) => !parseAmount(e.raw))) { setError("Hay un monto que no se entiende. Usa por ejemplo 15 o 9.484,64"); return; }
+    if (filled.some((e) => !parseAmount(e.raw))) { setError("Hay un precio que no se entiende. Escríbelo en dólares, por ejemplo 15 o 15,50"); return; }
+    if (filled.some((e) => amountOf(e) == null)) { setError("Falta la tasa del día para convertir a bolívares."); return; }
     if (isCredit && filled.length === 0) { setError("Escribe cuánto queda debiendo"); return; }
     save(
       () => saveVisit({
@@ -55,10 +60,10 @@ export function VisitForm({ day, rate, lines, visit, onDone }: Props) {
         day,
         description,
         is_credit: isCredit,
-        charges: filled.map((e) => ({ line_id: e.lineId, method: e.method, amount: parseAmount(e.raw)! })),
+        charges: filled.map((e) => ({ line_id: e.lineId, method: e.method, amount: amountOf(e)! })),
       }),
       () => {
-        if (!visit) { setDescription(""); setIsCredit(false); setEntries(initialEntries(lines)); }
+        if (!visit) { setDescription(""); setIsCredit(false); setEntries(initialEntries(lines, rate)); }
         onDone?.();
       }
     );
@@ -76,14 +81,14 @@ export function VisitForm({ day, rate, lines, visit, onDone }: Props) {
           const name = lines.find((l) => l.id === entry.lineId)?.name ?? "";
           const first = entries[i - 1]?.lineId !== entry.lineId;
           const last = entries[i + 1]?.lineId !== entry.lineId;
-          const usd = usdOf(entry);
+          const amount = amountOf(entry);
           return (
             <div key={entry.key} className="sal-entry">
               <span className="sal-entry-name">{first ? name : ""}</span>
-              <AmountInput label={`Monto de ${name}`} symbol={methodSymbol(entry.method)} value={entry.raw} onChange={(raw) => update(entry.key, { raw })} />
+              <AmountInput label={`Precio en dólares de ${name}`} symbol="$" value={entry.raw} onChange={(raw) => update(entry.key, { raw })} />
               <MethodSelect label={`Método de pago de ${name}`} value={entry.method} onChange={(method) => update(entry.key, { method })} />
               <span className="sal-entry-usd">
-                {entry.raw.trim() !== "" && METHODS[entry.method].currency === "VES" && (usd == null ? "?" : `= ${formatUsd(usd)}`)}
+                {entry.raw.trim() !== "" && isVes(entry.method) && (amount == null ? "?" : `= ${formatVes(amount)}`)}
                 {last && entry.raw.trim() !== "" && <button type="button" className="adm-link-btn" onClick={() => addPayment(entry)}>+ otro pago</button>}
               </span>
             </div>

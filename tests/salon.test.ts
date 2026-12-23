@@ -4,6 +4,7 @@ import { computeCash, computePayroll, lineTotals } from "@/lib/salon/calc";
 import { owedByWorker, owedUsd } from "@/lib/salon/calc";
 import { addDays, isDay, lastWorkday, today, weekDays, weekStart } from "@/lib/salon/dates";
 import { cents, formatUsd, formatVes, parseAmount, parseRate, toUsd } from "@/lib/salon/money";
+import { fromUsd } from "@/lib/salon/money";
 import { unsavedDayRate } from "@/lib/salon/data";
 import { parseQuotes } from "@/lib/salon/rates";
 import type { Charge, Day, Flow, Line, Visit, Worker } from "@/lib/salon/types";
@@ -216,5 +217,17 @@ describe("clientas pendientes de pago", () => {
   it("la comisión cuenta en la semana del servicio aunque la clienta deba", () => {
     const [ana] = computePayroll({ week: MONDAY, workers: [worker("ana")], lines, visits: [owedVisit], advances: [], rates, carry: {} });
     assert.equal(ana.net_usd, 6);
+  });
+});
+
+describe("precio escrito en dólares", () => {
+  it("se convierte a bolívares con la tasa del día, redondeado a céntimos", () => {
+    assert.equal(fromUsd(15, "pago_movil", 1100), 16500);
+    assert.equal(fromUsd(15.5, "punto", 947.4028), 14684.74);
+    assert.equal(fromUsd(12, "efectivo_bs", 1015.2072), 12182.49);
+  });
+  it("no cambia si se paga en dólares", () => {
+    assert.equal(fromUsd(15.5, "zelle", 1100), 15.5);
+    assert.equal(fromUsd(20, "efectivo_usd", 1100), 20);
   });
 });

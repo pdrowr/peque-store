@@ -7,6 +7,9 @@ export const sum = (values: number[]) => cents(values.reduce((a, b) => a + b, 0)
 export const toUsd = (amount: number, method: Method, rate: number) =>
   METHODS[method].currency === "USD" ? amount : amount / rate;
 
+export const fromUsd = (usd: number, method: Method, rate: number) =>
+  METHODS[method].currency === "USD" ? cents(usd) : cents(usd * rate);
+
 const decimals = (min: number, max: number) => new Intl.NumberFormat("es-VE", { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: true });
 const plain = decimals(2, 2);
 const precise = decimals(2, 4);
