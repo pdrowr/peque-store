@@ -26,7 +26,7 @@ type Props = {
   appointments: Appointment[];
   requests: Omit<Appointment, "items">[];
   schedule: { hours: WorkerHours[]; exceptions: Exception[] };
-  weekClosed: boolean;
+  dayClosed: boolean;
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -36,7 +36,7 @@ function gapsBetween(shifts: Shift[], from: number, to: number): Shift[] {
   return Array.from({ length: edges.length / 2 }, (_, i): Shift => [edges[i * 2], edges[i * 2 + 1]]).filter(([start, end]) => start < end);
 }
 
-export function AgendaBoard({ day, today, initial, workers, lines, services, appointments, requests, schedule, weekClosed }: Props) {
+export function AgendaBoard({ day, today, initial, workers, lines, services, appointments, requests, schedule, dayClosed }: Props) {
   const live = appointments.filter((a) => HOLDS_SLOT.includes(a.status));
   const dropped = appointments.filter((a) => !HOLDS_SLOT.includes(a.status));
   const [selectedId, setSelectedId] = useState(initial ?? live.find((a) => a.status === "pending")?.id ?? live[0]?.id ?? null);
@@ -95,7 +95,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
         </section>
         <aside ref={detail} className="adm-panel" aria-label="Cita seleccionada">
           {selected
-            ? <AppointmentPanel key={`${selected.id}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} workers={workers} lines={lines} services={services} schedule={schedule} today={today} weekClosed={weekClosed} />
+            ? <AppointmentPanel key={`${selected.id}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} workers={workers} lines={lines} services={services} schedule={schedule} today={today} dayClosed={dayClosed} />
             : <p className="adm-muted">{live.length === 0 ? "Todavía no hay citas para este día." : "Toca una cita para verla."}</p>}
         </aside>
       </div>

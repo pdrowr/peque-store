@@ -1,8 +1,8 @@
 import type { createClient } from "@/lib/supabase/server";
-import { computePayroll, owedByWorker, paidByMethod, productionByDay, ratesByDay, type RateByDay } from "./calc";
-import { today, weekDays } from "./dates";
+import { computePayroll, mergeProduction, owedByWorker, paidByMethod, productionByDay, ratesByDay, type Closing, type RateByDay } from "./calc";
+import { addDays, earliest, today, weekDays, weekStart } from "./dates";
 import { fetchBcvRates, type BcvRates } from "./rates";
-import type { Advance, ClosedPayrollRow, Day, Expense, Flow, Line, PayrollRow, RateKind, Visit, Worker } from "./types";
+import type { Advance, Day, Flow, Line, LoggedExpense, PayrollRow, RateKind, StoredPayrollRow, Visit, Worker } from "./types";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 type Result<T> = { data: T | null; error: { message: string } | null };
@@ -97,8 +97,8 @@ export async function getPendingReport(supabase: Client): Promise<{ owed: Visit[
   return { owed, settled, rates: ratesByDay(rates) };
 }
 
-export async function isWeekClosed(supabase: Client, week: string): Promise<boolean> {
-  const { count, error } = await supabase.from("salon_payroll").select("worker_id", { count: "exact", head: true }).eq("week_start", week);
+export async function isDayClosed(supabase: Client, day: string): Promise<boolean> {
+  const { count, error } = await supabase.from("salon_payroll").select("worker_id", { count: "exact", head: true }).eq("week_start", weekStart(day)).gte("paid_through", day);
   if (error) throw new Error(error.message);
   return (count ?? 0) > 0;
 }
@@ -106,12 +106,13 @@ export async function isWeekClosed(supabase: Client, week: string): Promise<bool
 export async function getWeekCash(supabase: Client, week: string) {
   const days = weekDays(week);
   const [first, last] = [days[0], days[6]];
-  const [flows, countsResult, opening, expenses, visits] = await Promise.all([
+  const [flows, countsResult, opening, expenses, visits, closing] = await Promise.all([
     supabase.from("salon_daily_flow").select("*").gte("day", first).lte("day", last),
     supabase.from("salon_days").select(DAY_COLUMNS).gte("day", first).lte("day", last),
     supabase.rpc("salon_opening_cash", { p_day: first }).single(),
-    supabase.from("salon_expenses").select("id, day, description, method, amount").gte("day", first).lte("day", last).order("day").order("created_at"),
+    supabase.from("salon_expenses").select("id, day, description, method, amount, created_at").gte("day", first).lte("day", last).order("day").order("created_at"),
     getVisits(supabase, first, last),
+    supabase.from("salon_payroll").select("paid_through, closed_at").eq("week_start", week).order("paid_through", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const counts = unwrap<Day[]>(countsResult);
   const rates = ratesByDay(counts);
@@ -121,50 +122,81 @@ export async function getWeekCash(supabase: Client, week: string) {
     counts,
     production: productionByDay(days, visits, rates).map((p) => ({ ...p, paid: paidByMethod(visits.filter((v) => v.day === p.day), rates) })),
     opening: unwrap<{ usd: number; ves: number }>(opening as Result<{ usd: number; ves: number }>),
-    expenses: unwrap<Expense[]>(expenses),
+    expenses: unwrap<LoggedExpense[]>(expenses),
+    closing: unwrap<Closing | null>(closing),
   };
 }
+
+export type PayrollClosing = { from: string; through: string; rows: StoredPayrollRow[]; owed: Record<string, number> };
+export type OpenPayroll = { from: string; last: string; through: string; rows: PayrollRow[]; owed: Record<string, number>; hasActivity: boolean };
 
 export type WeekPayroll = {
   advances: Advance[];
   team: { workers: Worker[]; lines: Line[] };
-  owners: PayrollRow[];
-  open: PayrollRow[];
-  closed: ClosedPayrollRow[] | null;
+  production: PayrollRow[];
+  closings: PayrollClosing[];
+  open: OpenPayroll | null;
   owed: Record<string, number>;
 };
 
 async function getCarry(supabase: Client, week: string): Promise<Record<string, number>> {
   const rows = unwrap<{ worker_id: string; net_usd: number }[]>(
-    await supabase.from("salon_payroll").select("worker_id, net_usd").lt("week_start", week).order("week_start", { ascending: false }).limit(500)
+    await supabase.from("salon_payroll").select("worker_id, net_usd").lte("week_start", week).order("paid_through", { ascending: false }).limit(500)
   );
   const carry: Record<string, number> = {};
   for (const row of rows) carry[row.worker_id] ??= row.net_usd;
   return carry;
 }
 
-export async function getWeekPayroll(supabase: Client, week: string): Promise<WeekPayroll> {
+const within = <T extends { day: string }>(rows: T[], from: string, through: string) => rows.filter((r) => r.day >= from && r.day <= through);
+
+export async function getWeekPayroll(supabase: Client, week: string, requestedThrough?: string): Promise<WeekPayroll> {
   const days = weekDays(week);
-  const [first, last] = [days[0], days[6]];
+  const [first, sunday] = [days[0], days[6]];
   const [closedResult, advancesResult, team, visits, ratesResult, carry] = await Promise.all([
-    supabase.from("salon_payroll").select("*").eq("week_start", week).order("worker_name"),
-    supabase.from("salon_advances").select("id, day, worker_id, note, method, amount").gte("day", first).lte("day", last).order("day").order("created_at"),
+    supabase.from("salon_payroll").select("*").eq("week_start", week).order("paid_through").order("worker_name"),
+    supabase.from("salon_advances").select("id, day, worker_id, note, method, amount").gte("day", first).lte("day", sunday).order("day").order("created_at"),
     getTeam(supabase),
-    getVisits(supabase, first, last),
-    supabase.from("salon_days").select("day, rate").gte("day", first).lte("day", last),
+    getVisits(supabase, first, sunday),
+    supabase.from("salon_days").select("day, rate").gte("day", first).lte("day", sunday),
     getCarry(supabase, week),
   ]);
-  const closed = unwrap<ClosedPayrollRow[]>(closedResult);
+  const closed = unwrap<StoredPayrollRow[]>(closedResult);
   const advances = unwrap<Advance[]>(advancesResult);
   const rates = ratesByDay(unwrap<Pick<Day, "day" | "rate">[]>(ratesResult));
-  const rows = computePayroll({ week, ...team, visits, advances, carry, rates });
-  const ownerIds = new Set(team.workers.filter((w) => w.is_owner).map((w) => w.id));
+  const owners = team.workers.filter((w) => w.is_owner);
+  const employees = team.workers.filter((w) => !w.is_owner);
+  const owedWithin = (from: string, through: string) => owedByWorker(within(visits, from, through), team.lines, rates);
+
+  const cuts = [...new Set(closed.map((r) => r.paid_through))];
+  const closings = cuts.map((through, i): PayrollClosing => {
+    const from = i === 0 ? first : addDays(cuts[i - 1], 1);
+    return { from, through, rows: closed.filter((r) => r.paid_through === through), owed: owedWithin(from, through) };
+  });
+
+  const from = cuts.length > 0 ? addDays(cuts[cuts.length - 1], 1) : first;
+  const last = earliest(sunday, today());
+  const payrollFor = (through: string) =>
+    computePayroll({ week, workers: employees, lines: team.lines, visits: within(visits, from, through), advances: within(advances, from, through), rates, carry });
+  const pending = from <= last ? payrollFor(last) : [];
+  const through = requestedThrough && requestedThrough >= from && requestedThrough <= last ? requestedThrough : last;
+
   return {
     advances,
     team,
-    owners: rows.filter((r) => ownerIds.has(r.worker_id)),
-    open: rows.filter((r) => !ownerIds.has(r.worker_id)),
-    closed: closed.length > 0 ? closed : null,
-    owed: owedByWorker(visits, team.lines, rates),
+    production: [
+      ...computePayroll({ week, workers: owners, lines: team.lines, visits, advances: [], rates, carry: {} }),
+      ...mergeProduction([...pending, ...closed]),
+    ],
+    closings,
+    open: from > last ? null : {
+      from,
+      last,
+      through,
+      rows: through === last ? pending : payrollFor(through),
+      owed: owedWithin(from, through),
+      hasActivity: pending.some((r) => r.gross_usd > 0 || r.advances_usd > 0),
+    },
+    owed: owedWithin(first, sunday),
   };
 }

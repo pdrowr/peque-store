@@ -1,6 +1,6 @@
 import { weekDays } from "./dates";
 import { cents, fromUsd, sum, toUsd } from "./money";
-import { METHODS, type Advance, type Day, type Flow, type Line, type Method, type PayrollRow, type Visit, type Worker } from "./types";
+import { METHODS, type Advance, type Day, type Flow, type Line, type LoggedExpense, type Method, type PayrollLine, type PayrollRow, type Visit, type Worker } from "./types";
 
 export type RateByDay = Record<string, number>;
 
@@ -107,6 +107,45 @@ export function computePayroll({ week, workers, lines, visits, advances, rates, 
       net_usd: sum([commission, -advancesUsd, carryUsd]),
     }];
   });
+}
+
+export function mergeProduction(rows: PayrollRow[]): PayrollRow[] {
+  const byWorker = new Map<string, PayrollRow>();
+  for (const row of rows) {
+    const merged = byWorker.get(row.worker_id);
+    if (!merged) { byWorker.set(row.worker_id, row); continue; }
+    const detail = [...merged.detail];
+    for (const line of row.detail) {
+      const at = detail.findIndex((l) => l.label === line.label && l.pct === line.pct);
+      if (at < 0) detail.push(line);
+      else detail[at] = addLines(detail[at], line);
+    }
+    byWorker.set(row.worker_id, { ...merged, detail });
+  }
+  return [...byWorker.values()].map((row) => ({
+    ...row,
+    detail: row.detail.filter((line) => line.total > 0 || !row.detail.some((other) => other !== line && other.label === line.label)),
+  }));
+}
+
+const addLines = (a: PayrollLine, b: PayrollLine): PayrollLine => ({
+  ...a,
+  days: a.days.map((usd, i) => sum([usd, b.days[i]])),
+  total: sum([a.total, b.total]),
+  commission: sum([a.commission, b.commission]),
+});
+
+export type Closing = { paid_through: string; closed_at: string };
+
+export function splitAtClosing(flows: Flow[], expenses: LoggedExpense[], { paid_through, closed_at }: Closing): { closing: Flow[]; since: Flow[] } {
+  const isLate = (f: Flow) => f.kind !== "nomina" && f.day > paid_through;
+  const isLateExpense = (e: LoggedExpense) => e.day > paid_through || new Date(e.created_at) > new Date(closed_at);
+  const asFlow = (e: LoggedExpense): Flow => ({ day: e.day, kind: "gasto", method: e.method, currency: METHODS[e.method].currency, amount: -e.amount });
+  const others = flows.filter((f) => f.kind !== "gasto");
+  return {
+    closing: [...others.filter((f) => !isLate(f)), ...expenses.filter((e) => !isLateExpense(e)).map(asFlow)],
+    since: [...others.filter(isLate), ...expenses.filter(isLateExpense).map(asFlow)],
+  };
 }
 
 export type CashSide = { income: number; outcome: number; expected: number; counted: number | null; difference: number | null };

@@ -133,14 +133,15 @@ export async function deleteAdvance(id: string) {
 
 const closeSchema = z.object({
   week,
+  through: day,
   paidOn: day,
   payments: z.array(z.object({ worker_id: uuid, method, expectedNet: z.number() })).min(1, "No hay empleadas para pagar"),
 });
 
 async function findOpenWeekBefore(supabase: Client, currentWeek: string): Promise<string | null> {
-  const lastClosed = await supabase.from("salon_payroll").select("week_start").lt("week_start", currentWeek).order("week_start", { ascending: false }).limit(1).maybeSingle();
+  const lastClosed = await supabase.from("salon_payroll").select("paid_through").lt("week_start", currentWeek).order("paid_through", { ascending: false }).limit(1).maybeSingle();
   if (lastClosed.error) throw new Error(lastClosed.error.message);
-  const from = lastClosed.data ? addDays(lastClosed.data.week_start, 7) : "2000-01-01";
+  const from = lastClosed.data ? addDays(lastClosed.data.paid_through, 1) : "2000-01-01";
   const pending = await Promise.all(
     (["salon_visits", "salon_advances"] as const).map((table) =>
       supabase.from(table).select("day").gte("day", from).lt("day", currentWeek).order("day").limit(1).maybeSingle()
@@ -154,13 +155,14 @@ async function findOpenWeekBefore(supabase: Client, currentWeek: string): Promis
 
 export async function closeWeek(input: z.input<typeof closeSchema>) {
   return mutate(closeSchema, input, async (supabase, data) => {
+    if (weekStart(data.through) !== data.week) throw new Error("El último día a pagar no es de esta semana.");
     if (data.paidOn < data.week) throw new Error("La fecha de pago no puede ser anterior a la semana.");
     const openWeek = await findOpenWeekBefore(supabase, data.week);
     if (openWeek) throw new Error(`Primero cierra la semana del ${dayMonth(openWeek)}: tiene movimientos sin cerrar.`);
 
-    const payroll = await getWeekPayroll(supabase, data.week);
-    if (payroll.closed) throw new Error("Esta semana ya está cerrada.");
-    const payable = payroll.open;
+    const payroll = await getWeekPayroll(supabase, data.week, data.through);
+    if (payroll.open?.through !== data.through) throw new Error("Esos días ya están cerrados. Actualiza la página.");
+    const payable = payroll.open.rows;
     const payments = new Map(data.payments.map((p) => [p.worker_id, p]));
     const changed = payable.length !== payments.size || payable.some((row) => payments.get(row.worker_id)?.expectedNet !== row.net_usd);
     if (changed) throw new Error("Los montos cambiaron desde que abriste la página. Actualízala y revisa antes de cerrar.");
@@ -173,6 +175,7 @@ export async function closeWeek(input: z.input<typeof closeSchema>) {
         return {
           ...row,
           week_start: data.week,
+          paid_through: data.through,
           paid_on: data.paidOn,
           pay_method: payMethod,
           paid_amount: METHODS[payMethod].currency === "USD" ? due : cents(due * rate),
@@ -182,12 +185,12 @@ export async function closeWeek(input: z.input<typeof closeSchema>) {
   });
 }
 
-export async function reopenWeek(input: string) {
-  return mutate(week, input, async (supabase, data) => {
-    const later = await supabase.from("salon_payroll").select("week_start").gt("week_start", data).limit(1).maybeSingle();
+export async function reopenPayroll(input: string) {
+  return mutate(z.string().refine(isDay, "Fecha inválida"), input, async (supabase, data) => {
+    const later = await supabase.from("salon_payroll").select("paid_through").gt("paid_through", data).limit(1).maybeSingle();
     if (later.error) return later;
-    if (later.data) throw new Error("Hay una semana posterior cerrada. Reabre primero la más reciente.");
-    const { error, count } = await supabase.from("salon_payroll").delete({ count: "exact" }).eq("week_start", data);
+    if (later.data) throw new Error("Hay un cierre posterior. Reabre primero el más reciente.");
+    const { error, count } = await supabase.from("salon_payroll").delete({ count: "exact" }).eq("paid_through", data);
     return error ? { error } : count ? undefined : notFound;
   });
 }

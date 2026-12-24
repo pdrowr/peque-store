@@ -4,7 +4,7 @@ import { RateCard } from "@/components/admin/salon/RateCard";
 import { VisitForm, type LineOption } from "@/components/admin/salon/VisitForm";
 import { VisitList } from "@/components/admin/salon/VisitList";
 import { lineTotals, owedUsd } from "@/lib/salon/calc";
-import { getDayRate, getTeam, getVisits, isWeekClosed } from "@/lib/salon/data";
+import { getDayRate, getTeam, getVisits, isDayClosed } from "@/lib/salon/data";
 import { isDay, today, weekStart } from "@/lib/salon/dates";
 import { formatUsd, rateLabel, sum } from "@/lib/salon/money";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ export default async function DiaryPage({ searchParams }: { searchParams: Promis
     getTeam(supabase),
     getDayRate(supabase, day),
     getVisits(supabase, day, day),
-    isWeekClosed(supabase, weekStart(day)),
+    isDayClosed(supabase, day),
   ]);
 
   const options: LineOption[] = lines.flatMap((line) => {
@@ -32,7 +32,7 @@ export default async function DiaryPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PeriodNav mode="dia" value={day} today={now} basePath="/admin/salon" />
-      {locked && <div className="adm-alert">Esta semana ya está cerrada en nómina. Reábrela en <Link href={`/admin/salon/nomina?semana=${weekStart(day)}`}>Nómina</Link> para modificarla.</div>}
+      {locked && <div className="adm-alert">Este día ya está cerrado en nómina. Reábrelo en <Link href={`/admin/salon/nomina?semana=${weekStart(day)}`}>Nómina</Link> para modificarlo.</div>}
       <div className="adm-two">
         <div className="adm-stack">
           {!locked && (

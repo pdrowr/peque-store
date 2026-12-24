@@ -23,10 +23,10 @@ type Props = {
   services: Service[];
   schedule: { hours: WorkerHours[]; exceptions: Exception[] };
   today: string;
-  weekClosed: boolean;
+  dayClosed: boolean;
 };
 
-export function AppointmentPanel({ appointment, workers, lines, services, schedule, today, weekClosed }: Props) {
+export function AppointmentPanel({ appointment, workers, lines, services, schedule, today, dayClosed }: Props) {
   const router = useRouter();
   const { error, setError, pending, save } = useSave();
   const [day, setDay] = useState(appointment.day);
@@ -101,8 +101,8 @@ export function AppointmentPanel({ appointment, workers, lines, services, schedu
         <button type="button" className="btn-primary ok" disabled={pending} onClick={() => saveAndNotify(() => approveAppointment(id), "confirmed")}>{client_phone ? "Aprobar y avisar por WhatsApp" : "Aprobar"}</button>
       )}
 
-      {canComplete && !moved && appointment.day <= today && (weekClosed
-        ? <p className="adm-muted">Esta semana ya está cerrada en nómina. Reábrela para pasar la cita al Diario.</p>
+      {canComplete && !moved && appointment.day <= today && (dayClosed
+        ? <p className="adm-muted">Este día ya está cerrado en nómina. Reábrelo para pasar la cita al Diario.</p>
         : (
           <div className="ag-complete">
             {status === "done" && <p className="adm-muted">El registro de esta cita se borró del Diario.</p>}

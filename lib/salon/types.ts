@@ -37,6 +37,7 @@ export type Visit = {
   salon_charges: Charge[];
 };
 export type Expense = { id: string; day: string; description: string; method: Method; amount: number };
+export type LoggedExpense = Expense & { created_at: string };
 export type Advance = { id: string; day: string; worker_id: string; note: string | null; method: Method; amount: number };
 export type FlowKind = "cobro" | "gasto" | "vale" | "nomina";
 export type Flow = { day: string; kind: FlowKind; method: Method; currency: Currency; amount: number };
@@ -58,3 +59,4 @@ export type ClosedPayrollRow = PayrollRow & {
   pay_method: Method;
   paid_amount: number;
 };
+export type StoredPayrollRow = ClosedPayrollRow & { paid_through: string; closed_at: string };

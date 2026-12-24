@@ -1,13 +1,16 @@
 import { firstName } from "@/lib/agenda/messages";
-import { addDays, dayMonth, shortDay, weekDays } from "./dates";
+import { addDays, dayMonth, earliest, shortDay, weekDays } from "./dates";
 import { cents, formatMoney, formatUsd, sum } from "./money";
 import { METHODS, type ClosedPayrollRow, type PayrollLine, type PayrollRow } from "./types";
 
-type Period = { week: string; today: string };
+type Period = { week: string; today: string; from?: string; through?: string };
 
-const periodLabel = ({ week, today }: Period) => {
+const periodLabel = ({ week, today, from = week, through }: Period) => {
   const sunday = addDays(week, 6);
-  return today < sunday ? `Del ${dayMonth(week)} al ${dayMonth(today)} (hasta hoy)` : `Semana del ${dayMonth(week)} al ${dayMonth(sunday)}`;
+  const end = through ?? earliest(today, sunday);
+  if (from === week && end === sunday) return `Semana del ${dayMonth(week)} al ${dayMonth(sunday)}`;
+  const range = from === end ? `Del día ${dayMonth(end)}` : `Del ${dayMonth(from)} al ${dayMonth(end)}`;
+  return end === today ? `${range} (hasta hoy)` : range;
 };
 
 // Rounding the running total, not each day, keeps the days adding up to the commission paid.

@@ -14,6 +14,8 @@ export const weekStart = (day: string) => addDays(day, -((toDate(day).getUTCDay(
 
 export const daysBetween = (from: string, to: string) => Math.round((toDate(to).getTime() - toDate(from).getTime()) / DAY_MS);
 
+export const earliest = (a: string, b: string) => (a < b ? a : b);
+
 export const weekDays = (start: string) => Array.from({ length: 7 }, (_, i) => addDays(start, i));
 
 const SATURDAY = 5;
@@ -27,3 +29,4 @@ const formatter = (options: Intl.DateTimeFormatOptions) => {
 export const longDay = formatter({ weekday: "long", day: "numeric", month: "long" });
 export const shortDay = formatter({ weekday: "short", day: "numeric" });
 export const dayMonth = formatter({ day: "numeric", month: "short" });
+export const dayRange = (from: string, to: string) => (from === to ? dayMonth(from) : `${dayMonth(from)} – ${dayMonth(to)}`);

@@ -10,9 +10,9 @@ import { DeleteButton } from "./DeleteButton";
 import { AmountInput, MethodSelect, methodSymbol } from "./MoneyFields";
 import { useSave } from "./useSave";
 
-export function DaySelect({ days, value, onChange }: { days: string[]; value: string; onChange: (day: string) => void }) {
+export function DaySelect({ days, value, onChange, label = "Día" }: { label?: string; days: string[]; value: string; onChange: (day: string) => void }) {
   return (
-    <select className="adm-input" aria-label="Día" value={value} onChange={(e) => onChange(e.target.value)}>
+    <select className="adm-input" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
       {days.map((d) => <option key={d} value={d}>{longDay(d)}</option>)}
     </select>
   );
