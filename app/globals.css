@@ -312,10 +312,16 @@ h1,h2,h3,h4,p{margin:0;}
 .adm-side{position:sticky;top:0;height:100vh;background:var(--paper);border-right:1px solid var(--line);padding:24px 18px;display:flex;flex-direction:column;gap:14px;}
 .adm-side .logo{text-decoration:none;color:var(--ink);}
 .adm-tag{align-self:flex-start;background:var(--accent-soft);color:var(--accent);border-radius:var(--r-pill);padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:-6px;}
-.adm-side .explore-nav{margin-top:10px;}
+.adm-nav{display:flex;flex-direction:column;gap:18px;margin-top:10px;min-height:0;overflow-y:auto;}
+.adm-nav h2{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);padding:0 12px;margin-bottom:6px;}
+.adm-nav .sal-badge{margin-left:auto;}
 .adm-side .exp-item{text-decoration:none;}
 .adm-side .exp-item:hover{background:var(--canvas);}
 .adm-side .exp-item.on{background:var(--canvas);}
+@media(min-width:821px) and (max-height:760px){
+  .adm-nav{gap:10px;}
+  .adm-side .exp-item{padding:3px 12px;}
+}
 .adm-user{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:var(--canvas);}
 .adm-user-mail{flex:1;min-width:0;font-size:12px;font-weight:500;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .adm-link-btn{font-size:13px;font-weight:600;color:var(--accent);background:none;padding:4px 6px;text-decoration:none;}
@@ -453,7 +459,9 @@ h1,h2,h3,h4,p{margin:0;}
 @media(max-width:820px){
   .adm-shell{grid-template-columns:minmax(0,1fr);align-content:start;}
   .adm-side{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;}
-  .adm-side .explore-nav{order:3;flex:1 0 100%;min-width:0;flex-direction:row;overflow-x:auto;margin-top:0;scrollbar-width:none;}
+  .adm-nav{order:3;flex:1 0 100%;min-width:0;margin-top:0;gap:8px;}
+  .adm-nav h2{padding:0 6px;margin-bottom:2px;}
+  .adm-nav .explore-nav{flex-direction:row;overflow-x:auto;scrollbar-width:none;}
   .adm-side .exp-item{width:auto;flex:none;padding:6px 12px 6px 6px;}
   .adm-side .adm-tag,.adm-side .adm-back,.adm-user .adm-user-mail{display:none;}
   .adm-side .adm-user{margin-top:0;padding:4px 8px;}
@@ -590,9 +598,7 @@ h1,h2,h3,h4,p{margin:0;}
    Salón — agenda
    ============================================================ */
 .sal-badge{display:inline-block;min-width:20px;margin-left:6px;padding:1px 6px;border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent-deep);font-size:12px;font-weight:700;text-align:center;}
-.ag-bar{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:16px;}
-.ag-bar .sal-tabs{padding:3px;}
-.ag-bar .sal-tabs a.on{background:var(--accent-soft);color:var(--accent-deep);}
+.ag-bar{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;}
 .ag-label{font-size:13px;font-weight:600;}
 .ag-field{display:flex;flex-direction:column;gap:6px;min-width:0;}
 .ag-field .adm-input,.ag-field .sal-amount{width:100%;min-width:0;height:46px;}

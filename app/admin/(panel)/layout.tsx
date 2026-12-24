@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { requireAdmin } from "@/lib/admin";
+import { countRequests } from "@/lib/agenda/data";
 import { hasSupabase } from "@/lib/supabase/env";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Peque Shop · Admin" };
 export const dynamic = "force-dynamic";
@@ -23,9 +25,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     );
   }
   const user = await requireAdmin();
+  const requests = await countRequests(await createClient());
   return (
     <div className="adm-shell">
-      <AdminNav email={user.email} />
+      <AdminNav email={user.email} requests={requests} />
       <main className="adm-main">{children}</main>
     </div>
   );

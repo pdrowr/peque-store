@@ -1,15 +1,7 @@
-import { SalonTabs } from "@/components/admin/salon/SalonTabs";
-import { countRequests } from "@/lib/agenda/data";
-import { createClient } from "@/lib/supabase/server";
+import { SalonHead } from "@/components/admin/salon/SalonHead";
 
 export const metadata = { title: "Peque Nails · Salón" };
 
-export default async function SalonLayout({ children }: { children: React.ReactNode }) {
-  const requests = await countRequests(await createClient());
-  return (
-    <>
-      <header className="adm-head sal-head"><h1>Salón</h1><SalonTabs requests={requests} /></header>
-      {children}
-    </>
-  );
+export default function SalonLayout({ children }: { children: React.ReactNode }) {
+  return <><SalonHead />{children}</>;
 }
