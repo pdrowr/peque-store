@@ -22,11 +22,25 @@ export function shortClock(minutes: number) {
 export const turnDay = (day: string) => `${WEEKDAYS[weekdayOf(day) - 1]} ${Number(day.slice(8))}/${Number(day.slice(5, 7))}`;
 
 export function wrapTimes(times: string[], separator: string, fits: (line: string) => boolean): string[] {
-  return times.reduce<string[]>((lines, time) => {
+  const greedy = times.reduce<string[]>((lines, time) => {
     const current = lines.at(-1);
     const longer = `${current}${separator}${time}`;
     return current !== undefined && fits(longer) ? [...lines.slice(0, -1), longer] : [...lines, time];
   }, []);
+  const perLine = Math.ceil(times.length / greedy.length);
+  const even = greedy.map((_, i) => times.slice(i * perLine, (i + 1) * perLine).join(separator));
+  return even.every((line) => line && fits(line)) ? even : greedy;
+}
+
+const AUTO_GAP = 96;
+
+type Rows = { content: number; available: number; count: number; gapScale: number; position: number };
+
+export function placeRows({ content, available, count, gapScale, position }: Rows): { gap: number; top: number; gapLimited: boolean } {
+  const spare = Math.max(0, available - content);
+  const gaps = count - 1;
+  const gap = gaps > 0 ? Math.min(AUTO_GAP * gapScale, spare / gaps) : 0;
+  return { gap, top: (spare - gap * Math.max(0, gaps)) * position, gapLimited: gaps > 0 && gapScale > 1 && gap < AUTO_GAP * gapScale };
 }
 
 export async function getHandsTurns(supabase: SupabaseClient): Promise<OpenDay[]> {

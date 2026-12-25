@@ -1,12 +1,12 @@
-import { shortClock, turnDay, wrapTimes } from "@/lib/agenda/turns";
+import { placeRows, shortClock, turnDay, wrapTimes } from "@/lib/agenda/turns";
 import type { OpenDay } from "@/lib/agenda/types";
 
 export const FLYER = { width: 1080, height: 1920 };
 
 const LOGO = { y: 150, size: 320 };
-const TITLE_Y = 560;
-const ROWS = { top: 660, bottom: 1790, width: 900 };
-const FONT = { max: 58, min: 26 };
+const TITLE = { top: 502, size: 76, width: 1000, margin: 42 };
+const ROWS = { bottom: 1790, width: 900, minGap: 8 };
+const FONT = { large: 74, max: 58, min: 26, few: 3 };
 const STARS: [x: number, y: number, radius: number, turn: number][] = [[170, 130, 105, -0.1], [95, 305, 62, 0.15], [228, 292, 46, -0.2], [935, 1600, 84, 0.25], [985, 1815, 98, -0.15], [770, 1835, 46, 0.1]];
 
 const THEMES = {
@@ -15,9 +15,11 @@ const THEMES = {
   fotos: { background: ["#d9c7cc", "#b58a97"], box: "#f3e3e4", ink: "#3a1a1e", title: "#3a1a1e", titleBox: "#f3e3e4", separator: " / ", stars: false, split: false },
 } as const;
 
+export type Adjust = { title: number; text: number; gap: number; position: number };
+export const DEFAULT_ADJUST: Adjust = { title: 1, text: 1, gap: 1, position: 0.4 };
 export type FlyerTheme = keyof typeof THEMES;
 type Fonts = { display: string; body: string };
-type Flyer = { theme: FlyerTheme; title: string; days: OpenDay[]; logo: HTMLImageElement; photos: HTMLImageElement[]; fonts: Fonts };
+type Flyer = { theme: FlyerTheme; title: string; days: OpenDay[]; logo: HTMLImageElement; photos: HTMLImageElement[]; fonts: Fonts; adjust: Adjust };
 
 function drawCover(ctx: CanvasRenderingContext2D, image: HTMLImageElement, x: number, y: number, width: number, height: number) {
   const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
@@ -67,7 +69,7 @@ function drawBox(ctx: CanvasRenderingContext2D, color: string, y: number, width:
   ctx.fill();
 }
 
-export function drawFlyer(ctx: CanvasRenderingContext2D, { theme, title, days, logo, photos, fonts }: Flyer) {
+export function drawFlyer(ctx: CanvasRenderingContext2D, { theme, title, days, logo, photos, fonts, adjust }: Flyer): { textLimited: boolean; gapLimited: boolean } {
   const { background, box, ink, title: titleInk, titleBox, separator, stars, split } = THEMES[theme];
   const center = FLYER.width / 2;
   ctx.textAlign = "center";
@@ -88,10 +90,14 @@ export function drawFlyer(ctx: CanvasRenderingContext2D, { theme, title, days, l
   ctx.drawImage(logo, center - LOGO.size / 2, LOGO.y, LOGO.size, LOGO.size);
   ctx.restore();
 
-  ctx.font = `76px ${fonts.display}`;
-  if (titleBox) drawBox(ctx, titleBox, TITLE_Y - 58, ctx.measureText(title).width + 72, 116, split ? 0 : 58);
+  ctx.font = `${TITLE.size}px ${fonts.display}`;
+  const titleSize = TITLE.size * Math.min(adjust.title, (TITLE.width - 72) / Math.max(1, ctx.measureText(title).width));
+  const titleHeight = titleSize * 1.52;
+  const titleY = TITLE.top + titleHeight / 2;
+  ctx.font = `${titleSize}px ${fonts.display}`;
+  if (titleBox && title.trim()) drawBox(ctx, titleBox, TITLE.top, ctx.measureText(title).width + 72, titleHeight, split ? 0 : titleHeight / 2);
   ctx.fillStyle = titleInk;
-  ctx.fillText(title, center, TITLE_Y + 4);
+  ctx.fillText(title, center, titleY + 4);
 
   const layout = (size: number) => {
     const dayFont = split ? `${size}px ${fonts.display}` : `600 ${size}px ${fonts.body}`;
@@ -105,15 +111,21 @@ export function drawFlyer(ctx: CanvasRenderingContext2D, { theme, title, days, l
       return [{ text: turnDay(day), font: dayFont }, ...times.map((text) => ({ text, font: timeFont }))].map((l) => { ctx.font = l.font; return { ...l, width: ctx.measureText(l.text).width + 64 }; });
     });
     const height = rows.reduce((total, lines) => total + lines.length * line + padding * 2, 0);
-    return { rows, line, padding, height, gap: size * 0.55 };
+    return { rows, line, padding, height };
   };
-  const available = ROWS.bottom - ROWS.top;
-  let size = FONT.max;
-  let plan = layout(size);
-  while (size > FONT.min && plan.height + plan.gap * (days.length - 1) > available) plan = layout(--size);
-
-  const gap = days.length > 1 ? Math.min(64, (available - plan.height) / (days.length - 1)) : 0;
-  let y = ROWS.top + Math.max(0, (available - plan.height - gap * (days.length - 1)) / 3);
+  const rowsTop = TITLE.top + titleHeight + TITLE.margin;
+  const available = ROWS.bottom - rowsTop;
+  const fit = (wanted: number, gapFor: (size: number) => number) => {
+    let size = wanted;
+    while (size > FONT.min && layout(size).height + gapFor(size) * (days.length - 1) > available) size--;
+    return size;
+  };
+  const auto = fit(days.length <= FONT.few ? FONT.large : FONT.max, (size) => size * 0.55);
+  const wanted = Math.max(FONT.min, Math.round(auto * adjust.text));
+  const size = fit(wanted, () => ROWS.minGap);
+  const plan = layout(size);
+  const { gap, top, gapLimited } = placeRows({ content: plan.height, available, count: days.length, gapScale: adjust.gap, position: adjust.position });
+  let y = rowsTop + top;
   for (const lines of plan.rows) {
     const height = lines.length * plan.line + plan.padding * 2;
     if (!split) drawBox(ctx, box, y, Math.max(...lines.map((l) => l.width)), height, 14);
@@ -126,4 +138,5 @@ export function drawFlyer(ctx: CanvasRenderingContext2D, { theme, title, days, l
     });
     y += height + gap;
   }
+  return { textLimited: size < wanted, gapLimited };
 }
