@@ -205,6 +205,15 @@ export async function saveWorker(input: z.input<typeof workerSchema>) {
   });
 }
 
+const orderSchema = z.array(uuid).min(1).max(200).refine((ids) => new Set(ids).size === ids.length, "Orden inválido");
+
+export async function saveWorkerOrder(input: z.input<typeof orderSchema>) {
+  return mutate(orderSchema, input, async (supabase, ids) => {
+    const results = await Promise.all(ids.map((id, i) => supabase.from("salon_workers").update({ sort_order: i }).eq("id", id)));
+    return results.find((r) => r.error);
+  });
+}
+
 const lineSchema = z.object({
   id: uuid.nullable(),
   worker_id: uuid,

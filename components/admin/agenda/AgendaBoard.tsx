@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { saveWorkerOrder } from "@/app/admin/(panel)/salon/actions";
+import { useSave } from "@/components/admin/salon/useSave";
 import { totalUsd } from "@/lib/agenda/messages";
 import { shiftsFor } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
 import { HOLDS_SLOT, type Appointment, type Exception, type Service, type Shift, type WorkerHours } from "@/lib/agenda/types";
 import { longDay } from "@/lib/salon/dates";
 import { formatUsd, sum } from "@/lib/salon/money";
+import { moveTo } from "@/lib/salon/order";
 import type { Line, Worker } from "@/lib/salon/types";
 import { AppointmentPanel } from "./AppointmentPanel";
 
@@ -41,6 +44,8 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
   const dropped = appointments.filter((a) => !HOLDS_SLOT.includes(a.status));
   const [selectedId, setSelectedId] = useState(initial ?? live.find((a) => a.status === "pending")?.id ?? live[0]?.id ?? null);
   const selected = appointments.find((a) => a.id === selectedId);
+  const [ordering, setOrdering] = useState(false);
+  const { error: orderError, pending: savingOrder, save: saveOrder } = useSave();
   const detail = useRef<HTMLElement>(null);
   const select = (id: string) => {
     setSelectedId(id);
@@ -50,6 +55,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
   const columns = workers
     .map((worker) => ({ worker, shifts: worker.active ? shiftsFor(worker.id, day, schedule) : [], items: live.filter((a) => a.worker_id === worker.id) }))
     .filter((c) => c.shifts.length > 0 || c.items.length > 0);
+  const move = (id: string, neighbor: string) => saveOrder(() => saveWorkerOrder(moveTo(workers.map((w) => w.id), id, neighbor)));
   const edges = [...columns.flatMap((c) => c.shifts.flat()), ...live.flatMap((a) => [a.starts, a.ends])];
   const from = Math.floor(Math.min(...edges) / HOUR) * HOUR;
   const to = Math.min(DAY_END, Math.ceil(Math.max(...edges) / HOUR) * HOUR);
@@ -67,11 +73,27 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
       <div className="adm-two ag-two">
         <section className="adm-panel" aria-label="Citas del día">
           {live.length > 0 && <p className="adm-muted ag-summary">{plural(live.length, "cita", "citas")}{waiting > 0 && ` · ${waiting} por aprobar`} · {formatUsd(sum(live.map((a) => totalUsd(a.items))))} previstos</p>}
+          {columns.length > 1 && (
+            <div className="ag-order">
+              <button type="button" className="adm-link-btn" aria-pressed={ordering} onClick={() => setOrdering(!ordering)}>{ordering ? "Listo" : "Cambiar orden"}</button>
+              {orderError && <span className="fld-err">{orderError}</span>}
+            </div>
+          )}
           {columns.length === 0 ? <p className="adm-muted">Nadie atiende este día. Puedes cambiarlo en <Link href="/admin/salon/agenda/horarios">Horarios</Link>.</p> : (
             <div className="ag-scroll">
               <div className="ag-board" style={{ gridTemplateColumns: `58px repeat(${columns.length}, minmax(132px, 1fr))` }}>
                 <span className="ag-corner" />
-                {columns.map((c) => <div key={c.worker.id} className="ag-col-head"><strong>{c.worker.name}</strong> <small>{plural(c.items.length, "cita", "citas")}</small></div>)}
+                {columns.map((c, i) => (
+                  <div key={c.worker.id} className="ag-col-head">
+                    <strong>{c.worker.name}</strong> <small>{plural(c.items.length, "cita", "citas")}</small>
+                    {ordering && (
+                      <span className="ag-move">
+                        <button type="button" className="btn-mini ghost" aria-label={`Mover a ${c.worker.name} a la izquierda`} disabled={savingOrder || i === 0} onClick={() => move(c.worker.id, columns[i - 1].worker.id)}>←</button>
+                        <button type="button" className="btn-mini ghost" aria-label={`Mover a ${c.worker.name} a la derecha`} disabled={savingOrder || i === columns.length - 1} onClick={() => move(c.worker.id, columns[i + 1].worker.id)}>→</button>
+                      </span>
+                    )}
+                  </div>
+                ))}
                 <div className="ag-hours" style={{ height: (to - from) * PX_PER_MINUTE }}>
                   {Array.from({ length: (to - from) / HOUR }, (_, i) => from + i * HOUR).map((h) => <span key={h} style={{ top: (h - from) * PX_PER_MINUTE }}>{formatClock(h)}</span>)}
                 </div>
