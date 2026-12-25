@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { BlocksPanel } from "@/components/admin/agenda/BlocksPanel";
 import { ConfigForm } from "@/components/admin/agenda/ConfigForm";
 import { ExceptionsPanel } from "@/components/admin/agenda/ExceptionsPanel";
 import { WorkerSchedule } from "@/components/admin/agenda/WorkerSchedule";
 import { getConfig, getSchedule } from "@/lib/agenda/data";
-import type { Shift } from "@/lib/agenda/types";
+import { startsOf } from "@/lib/agenda/slots";
 import { getTeam } from "@/lib/salon/data";
 import { today } from "@/lib/salon/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -14,17 +15,18 @@ export default async function SchedulePage() {
   const [{ workers }, { hours, exceptions }, config] = await Promise.all([getTeam(supabase), getSchedule(supabase, now), getConfig(supabase)]);
   const team = workers
     .filter((w) => w.active)
-    .map((w) => ({ id: w.id, name: w.name, week: Array.from({ length: 7 }, (_, i): Shift[] => hours.find((h) => h.worker_id === w.id && h.weekday === i + 1)?.shifts ?? []) }));
+    .map((w) => ({ id: w.id, name: w.name, week: Array.from({ length: 7 }, (_, i) => startsOf(hours.find((h) => h.worker_id === w.id && h.weekday === i + 1)?.shifts ?? [])) }));
 
   if (team.length === 0) return <p className="adm-muted">Primero agrega a las personas en <Link href="/admin/salon/equipo">Equipo</Link>.</p>;
   return (
     <div className="adm-two">
       <div className="adm-stack">
-        {team.map((member) => <WorkerSchedule key={`${member.id}-${JSON.stringify(member.week)}`} member={member} others={team.filter((t) => t.id !== member.id && t.week.some((d) => d.length > 0))} />)}
+        {team.map((member) => <WorkerSchedule key={`${member.id}-${JSON.stringify(member.week)}`} blocks={config.blocks} member={member} others={team.filter((t) => t.id !== member.id && t.week.some((d) => d.length > 0))} />)}
       </div>
       <div className="adm-stack">
+        <BlocksPanel config={config} />
         <ConfigForm config={config} />
-        <ExceptionsPanel team={team} exceptions={exceptions} today={now} />
+        <ExceptionsPanel blocks={config.blocks} team={team} exceptions={exceptions} today={now} />
       </div>
     </div>
   );

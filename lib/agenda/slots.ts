@@ -1,5 +1,5 @@
 import { formatClock, weekdayOf } from "./time";
-import type { Busy, Exception, Shift, WorkerHours } from "./types";
+import type { AgendaConfig, Busy, Exception, Shift, WorkerHours } from "./types";
 
 const STEP = 30;
 
@@ -49,4 +49,9 @@ export function shiftsError(shifts: Shift[]): string | null {
   return null;
 }
 
-export const shiftsLabel = (shifts: Shift[]) => (shifts.length === 0 ? "No atiende" : shifts.map(([start, end]) => `${formatClock(start)} a ${formatClock(end)}`).join(" y "));
+export const blockShifts = (stored: number[], { blocks, visit_minutes }: Pick<AgendaConfig, "blocks" | "visit_minutes">): Shift[] =>
+  blocks.filter((b) => stored.includes(b)).map((b) => [b, b + visit_minutes]);
+
+export const startsOf = (shifts: Shift[]) => shifts.map(([start]) => start);
+
+export const blocksLabel = (starts: number[]) => (starts.length === 0 ? "No atiende" : starts.map(formatClock).join(", "));

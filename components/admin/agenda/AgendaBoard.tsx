@@ -29,6 +29,7 @@ type Props = {
   appointments: Appointment[];
   requests: Omit<Appointment, "items">[];
   schedule: { hours: WorkerHours[]; exceptions: Exception[] };
+  blocks: number[];
   dayClosed: boolean;
 };
 
@@ -39,7 +40,7 @@ function gapsBetween(shifts: Shift[], from: number, to: number): Shift[] {
   return Array.from({ length: edges.length / 2 }, (_, i): Shift => [edges[i * 2], edges[i * 2 + 1]]).filter(([start, end]) => start < end);
 }
 
-export function AgendaBoard({ day, today, initial, workers, lines, services, appointments, requests, schedule, dayClosed }: Props) {
+export function AgendaBoard({ day, today, initial, workers, lines, services, appointments, requests, schedule, blocks, dayClosed }: Props) {
   const live = appointments.filter((a) => HOLDS_SLOT.includes(a.status));
   const dropped = appointments.filter((a) => !HOLDS_SLOT.includes(a.status));
   const [selectedId, setSelectedId] = useState(initial ?? live.find((a) => a.status === "pending")?.id ?? live[0]?.id ?? null);
@@ -87,7 +88,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
                   <div key={c.worker.id} className="ag-col-head">
                     <strong>{c.worker.name}</strong> <small>{plural(c.items.length, "cita", "citas")}</small>
                     {ordering && (
-                      <span className="ag-move">
+                      <span className="ag-nudge">
                         <button type="button" className="btn-mini ghost" aria-label={`Mover a ${c.worker.name} a la izquierda`} disabled={savingOrder || i === 0} onClick={() => move(c.worker.id, columns[i - 1].worker.id)}>←</button>
                         <button type="button" className="btn-mini ghost" aria-label={`Mover a ${c.worker.name} a la derecha`} disabled={savingOrder || i === columns.length - 1} onClick={() => move(c.worker.id, columns[i + 1].worker.id)}>→</button>
                       </span>
@@ -98,8 +99,9 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
                   {Array.from({ length: (to - from) / HOUR }, (_, i) => from + i * HOUR).map((h) => <span key={h} style={{ top: (h - from) * PX_PER_MINUTE }}>{formatClock(h)}</span>)}
                 </div>
                 {columns.map((c) => (
-                  <div key={c.worker.id} className="ag-col" style={{ height: (to - from) * PX_PER_MINUTE, backgroundSize: `100% ${HOUR * PX_PER_MINUTE}px` }}>
+                  <div key={c.worker.id} className="ag-col" style={{ height: (to - from) * PX_PER_MINUTE }}>
                     {gapsBetween(c.shifts, from, to).map(([start, end]) => <span key={start} className="ag-off" style={place(start, end)} />)}
+                    {c.shifts.filter(([start, end]) => !c.items.some((a) => a.starts < end && a.ends > start)).map(([start]) => <span key={`b-${start}`} className="ag-free" style={{ top: (start - from) * PX_PER_MINUTE }}>{formatClock(start)}</span>)}
                     {c.items.map((a) => (
                       <button key={a.id} type="button" className={`ag-item ${a.status} ${a.id === selectedId ? "on" : ""}`} aria-pressed={a.id === selectedId} style={place(a.starts, a.ends)} onClick={() => select(a.id)}>
                         <strong>{a.client_name}</strong>
@@ -112,12 +114,12 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
               </div>
             </div>
           )}
-          <div className="ag-legend"><span className="confirmed">Confirmada</span><span className="pending">Por aprobar</span><span className="done">Atendida</span><span className="off">No atiende</span></div>
+          <div className="ag-legend"><span className="confirmed">Confirmada</span><span className="pending">Por aprobar</span><span className="done">Atendida</span><span className="free">Bloque libre</span><span className="off">No atiende</span></div>
           {dropped.length > 0 && <p className="adm-muted">Canceladas o rechazadas: {dropped.map((a) => <button key={a.id} type="button" className="adm-link-btn" onClick={() => select(a.id)}>{a.client_name}, {formatClock(a.starts)}</button>)}</p>}
         </section>
         <aside ref={detail} className="adm-panel" aria-label="Cita seleccionada">
           {selected
-            ? <AppointmentPanel key={`${selected.id}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} workers={workers} lines={lines} services={services} schedule={schedule} today={today} dayClosed={dayClosed} />
+            ? <AppointmentPanel key={`${selected.id}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} workers={workers} lines={lines} services={services} schedule={schedule} blocks={blocks} today={today} dayClosed={dayClosed} />
             : <p className="adm-muted">{live.length === 0 ? "Todavía no hay citas para este día." : "Toca una cita para verla."}</p>}
         </aside>
       </div>

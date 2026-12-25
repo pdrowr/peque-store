@@ -41,7 +41,7 @@ export function SlotPicker({ days, day, starts, noon, onDay, onStart }: Props) {
           <div className="bk-slots">{g.items.map((s) => <button key={s} type="button" className={s === starts ? "on" : ""} aria-pressed={s === starts} onClick={() => onStart(s)}>{formatClock(s)}</button>)}</div>
         </section>
       ))}
-      {groups.length === 0 && <p className="bk-empty">No quedan horas libres para esta cita. Prueba con menos servicios o elige «Cualquiera».</p>}
+      {groups.length === 0 && <p className="bk-empty">No quedan horas libres para esta cita. Prueba otra semana o elige «Cualquiera».</p>}
     </>
   );
 }

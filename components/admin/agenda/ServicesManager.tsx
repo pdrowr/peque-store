@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { saveService } from "@/app/admin/(panel)/salon/agenda/actions";
-import { formatDuration } from "@/lib/agenda/time";
+import { deleteService, saveService } from "@/app/admin/(panel)/salon/agenda/actions";
 import type { Service } from "@/lib/agenda/types";
 import { amountToInput, formatUsd, parseAmount } from "@/lib/salon/money";
+import { DeleteButton } from "../salon/DeleteButton";
 import { AmountInput } from "../salon/MoneyFields";
 import { useSave } from "../salon/useSave";
 
@@ -16,7 +16,6 @@ function ServiceForm({ team, service, onDone }: { team: TeamMember[]; service?: 
   const [name, setName] = useState(service?.name ?? "");
   const [category, setCategory] = useState(service?.category ?? CATEGORIES[0]);
   const [price, setPrice] = useState(service ? amountToInput(service.price_usd) : "");
-  const [minutes, setMinutes] = useState(String(service?.minutes ?? 60));
   const [lineIds, setLineIds] = useState<string[]>(() => service?.line_ids.filter((id) => team.some((t) => t.lines.some((l) => l.id === id))) ?? []);
   const { error, setError, pending, save } = useSave();
 
@@ -29,7 +28,7 @@ function ServiceForm({ team, service, onDone }: { team: TeamMember[]; service?: 
     event.preventDefault();
     const usd = parseAmount(price);
     if (!usd) { setError("Escribe el precio en dólares, por ejemplo 15 o 15,50"); return; }
-    save(() => saveService({ id: service?.id ?? null, name, category, price_usd: usd, minutes: Number(minutes), active: service?.active ?? true, line_ids: lineIds }), onDone);
+    save(() => saveService({ id: service?.id ?? null, name, category, price_usd: usd, active: service?.active ?? true, line_ids: lineIds }), onDone);
   };
 
   return (
@@ -38,7 +37,6 @@ function ServiceForm({ team, service, onDone }: { team: TeamMember[]; service?: 
         <label className="ag-field wide"><span className="ag-label">Servicio</span><input className="adm-input" required maxLength={60} placeholder="Semipermanente" value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label className="ag-field"><span className="ag-label">Tipo</span><select className="adm-input" value={category} onChange={(e) => setCategory(e.target.value)}>{[...new Set([...CATEGORIES, category])].map((c) => <option key={c}>{c}</option>)}</select></label>
         <div className="ag-field"><span className="ag-label">Precio</span><AmountInput label="Precio en dólares" symbol="$" value={price} onChange={setPrice} /></div>
-        <label className="ag-field"><span className="ag-label">Minutos</span><input className="adm-input" type="number" required min={5} max={600} step={5} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></label>
       </div>
       <fieldset className="ag-who">
         <legend className="ag-label">Quién lo hace</legend>
@@ -70,11 +68,12 @@ function ServiceRow({ team, service }: { team: TeamMember[]; service: Service })
   const names = team.filter((t) => t.lines.some((l) => service.line_ids.includes(l.id))).map((t) => t.name);
   return (
     <li className={service.active ? "" : "adm-row-off"}>
-      <span className="sal-item"><strong>{service.name}</strong><small className="adm-muted">{formatDuration(service.minutes)} · {names.length > 0 ? names.join(", ") : "Nadie lo hace: no se puede reservar"}</small>{error && <span className="fld-err">{error}</span>}</span>
+      <span className="sal-item"><strong>{service.name}</strong><small className="adm-muted">{names.length > 0 ? names.join(", ") : "Nadie lo hace: no se puede reservar"}</small>{error && <span className="fld-err">{error}</span>}</span>
       <strong>{formatUsd(service.price_usd)}</strong>
       <span className="adm-row-actions">
         <button type="button" className="btn-mini ghost" aria-label={`Editar ${service.name}`} onClick={() => setEditing(true)}>Editar</button>
         <button type="button" className="btn-mini ghost" disabled={pending || service.line_ids.length === 0} onClick={() => save(() => saveService({ ...service, active: !service.active }))}>{service.active ? "Ocultar" : "Mostrar"}</button>
+        <DeleteButton what={service.name} action={() => deleteService(service.id)} />
       </span>
     </li>
   );

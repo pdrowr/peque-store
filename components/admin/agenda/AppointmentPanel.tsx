@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { approveAppointment, cancelAppointment, completeAppointment, moveAppointment, rejectAppointment } from "@/app/admin/(panel)/salon/agenda/actions";
 import { appointmentMessage, formatPhone, totalUsd, whatsappLink } from "@/lib/agenda/messages";
-import { shiftsFor, shiftsLabel } from "@/lib/agenda/slots";
-import { formatClock, toClock, toMinutes } from "@/lib/agenda/time";
+import { blocksLabel, shiftsFor, startsOf } from "@/lib/agenda/slots";
+import { formatClock } from "@/lib/agenda/time";
 import type { Appointment, AppointmentStatus, Exception, Service, WorkerHours } from "@/lib/agenda/types";
 import { formatUsd } from "@/lib/salon/money";
 import { DEFAULT_METHOD, type Line, type Method, type Worker } from "@/lib/salon/types";
@@ -23,14 +23,15 @@ type Props = {
   services: Service[];
   schedule: { hours: WorkerHours[]; exceptions: Exception[] };
   today: string;
+  blocks: number[];
   dayClosed: boolean;
 };
 
-export function AppointmentPanel({ appointment, workers, lines, services, schedule, today, dayClosed }: Props) {
+export function AppointmentPanel({ appointment, workers, lines, services, schedule, blocks, today, dayClosed }: Props) {
   const router = useRouter();
   const { error, setError, pending, save } = useSave();
   const [day, setDay] = useState(appointment.day);
-  const [clock, setClock] = useState(toClock(appointment.starts));
+  const [starts, setStarts] = useState(appointment.starts);
   const [workerId, setWorkerId] = useState(appointment.worker_id);
   const [method, setMethod] = useState<Method>(DEFAULT_METHOD);
   const [isCredit, setIsCredit] = useState(false);
@@ -39,11 +40,10 @@ export function AppointmentPanel({ appointment, workers, lines, services, schedu
   const { id, status, client_name, client_phone, items } = appointment;
   const nameOf = (workerKey: string) => workers.find((w) => w.id === workerKey)?.name ?? "—";
   const open = status === "pending" || status === "confirmed";
-  const moved = day !== appointment.day || clock !== toClock(appointment.starts) || workerId !== appointment.worker_id;
-  const starts = toMinutes(clock);
-  const shifts = day ? shiftsFor(workerId, day, schedule) : [];
-  const ends = (starts ?? 0) + appointment.ends - appointment.starts;
-  const outside = moved && starts !== null && !shifts.some(([from, to]) => starts >= from && ends <= to);
+  const moved = day !== appointment.day || starts !== appointment.starts || workerId !== appointment.worker_id;
+  const offered = day ? startsOf(shiftsFor(workerId, day, schedule)) : [];
+  const times = [...new Set([...blocks, appointment.starts])].sort((a, b) => a - b);
+  const outside = moved && !offered.includes(starts);
   const canDo = (worker: Worker) => worker.active && items.every((i) => services.find((s) => s.id === i.service_id)?.line_ids.some((l) => lines.find((line) => line.id === l)?.worker_id === worker.id));
   const linkFor = (next: AppointmentStatus) => (client_phone ? whatsappLink(client_phone, appointmentMessage({ ...appointment, status: next }, nameOf(appointment.worker_id))) : null);
 
@@ -61,7 +61,7 @@ export function AppointmentPanel({ appointment, workers, lines, services, schedu
 
   const move = (event: React.FormEvent) => {
     event.preventDefault();
-    if (starts === null || !day) { setError("Escribe el día y la hora."); return; }
+    if (!day) { setError("Escribe el día."); return; }
     save(() => moveAppointment({ id, worker_id: workerId, day, starts }), () => { if (day !== appointment.day) router.push(`/admin/salon/agenda?dia=${day}&cita=${id}`); });
   };
 
@@ -84,13 +84,17 @@ export function AppointmentPanel({ appointment, workers, lines, services, schedu
       {open && (
         <form className="ag-move" onSubmit={move}>
           <label className="ag-field wide"><span className="ag-label">Día</span><input className="adm-input" type="date" required value={day} onChange={(e) => setDay(e.target.value)} /></label>
-          <label className="ag-field"><span className="ag-label">Hora</span><input className="adm-input ag-time" type="time" required value={clock} onChange={(e) => setClock(e.target.value)} /></label>
+          <label className="ag-field"><span className="ag-label">Hora</span>
+            <select className="adm-input" value={starts} onChange={(e) => setStarts(Number(e.target.value))}>
+              {times.map((t) => <option key={t} value={t}>{formatClock(t)}</option>)}
+            </select>
+          </label>
           <label className="ag-field"><span className="ag-label">Con</span>
             <select className="adm-input" value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
               {workers.filter((w) => w.id === appointment.worker_id || canDo(w)).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
           </label>
-          {outside && <p className="adm-muted wide">Fuera del horario de {nameOf(workerId)} ese día ({shiftsLabel(shifts)}). Puedes guardarla igual.</p>}
+          {outside && <p className="adm-muted wide">{nameOf(workerId)} no tiene ese bloque ese día ({blocksLabel(offered)}). Puedes guardarla igual.</p>}
           {moved && <button type="submit" className="btn-primary wide" disabled={pending}>{pending ? "Guardando…" : "Guardar cambio"}</button>}
         </form>
       )}

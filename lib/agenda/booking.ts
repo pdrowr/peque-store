@@ -53,8 +53,7 @@ async function loadSlots(supabase: SupabaseClient, { workerId, serviceIds }: Slo
   const all = Array.from({ length: config.horizon_days + 1 }, (_, i) => addDays(first, i));
   const days = onlyDay ? all.filter((d) => d === onlyDay) : all;
   const [schedule, busy] = await Promise.all([getSchedule(supabase, first), getBusy(supabase, first, all.at(-1)!)]);
-  const minutes = services.reduce((total, s) => total + s.minutes, 0);
-  const slots = days.map((day) => ({ day, byStart: workersByStart({ ...schedule, day, workerIds, busy, minutes, earliest: earliestStart(day, bySalon ? 0 : config.lead_hours) }) }));
+  const slots = days.map((day) => ({ day, byStart: workersByStart({ ...schedule, day, workerIds, busy, minutes: offer.minutes, earliest: earliestStart(day, bySalon ? 0 : config.lead_hours) }) }));
   return { slots, busy, workers: offer.workers };
 }
 

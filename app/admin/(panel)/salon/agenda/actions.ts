@@ -4,9 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
 import { book, findOpenDays, manualSchema, moveResult, slotsSchema, type BookingInput, type BookingResult, type SlotsInput, type SlotsResult } from "@/lib/agenda/booking";
-import { getAppointment } from "@/lib/agenda/data";
-import { shiftsError } from "@/lib/agenda/slots";
-import type { AppointmentStatus, Shift } from "@/lib/agenda/types";
+import { getAppointment, getConfig } from "@/lib/agenda/data";
+import type { AppointmentStatus } from "@/lib/agenda/types";
 import { ensureDay } from "@/lib/salon/data";
 import { isDay, today } from "@/lib/salon/dates";
 import { cents, fromUsd } from "@/lib/salon/money";
@@ -16,14 +15,11 @@ import { createClient } from "@/lib/supabase/server";
 
 const uuid = z.string().uuid();
 const day = z.string().refine(isDay, "Fecha inválida");
-const shifts = z
-  .array(z.tuple([z.number().int().min(0).max(1439), z.number().int().min(1).max(1440)]))
-  .max(6, "Máximo seis turnos por día")
-  .superRefine((value, ctx) => {
-    const message = shiftsError(value as Shift[]);
-    if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message });
-  })
-  .transform((value) => [...value].sort(([a], [b]) => a - b));
+const LAST_MINUTE = 1440;
+const blocks = z
+  .array(z.number().int().min(0).max(LAST_MINUTE - 1))
+  .max(24, "Máximo 24 bloques por día")
+  .transform((starts) => [...new Set(starts)].sort((a, b) => a - b));
 
 const failure = (e: unknown) => ({ ok: false, error: e instanceof Error ? e.message : "No se pudo guardar" }) as const;
 
@@ -101,7 +97,6 @@ const serviceSchema = z.object({
   id: uuid.nullable(),
   name: z.string().trim().min(1, "Escribe el nombre del servicio").max(60),
   category: z.string().trim().min(1, "Elige el tipo").max(40),
-  minutes: z.number({ message: "Escribe los minutos" }).int("Los minutos van sin decimales").min(5, "Mínimo 5 minutos").max(600, "Máximo 600 minutos"),
   price_usd: z.number({ message: "Escribe un precio válido" }).positive("El precio debe ser mayor a cero").max(99_999).transform(cents),
   active: z.boolean(),
   line_ids: z.array(uuid).min(1, "Elige quién lo hace"),
@@ -109,19 +104,26 @@ const serviceSchema = z.object({
 
 export async function saveService(input: z.input<typeof serviceSchema>) {
   return mutate(serviceSchema, input, async (supabase, data) =>
-    supabase.rpc("agenda_save_service", { p_id: data.id, p_name: data.name, p_category: data.category, p_minutes: data.minutes, p_price_usd: data.price_usd, p_active: data.active, p_lines: data.line_ids })
+    supabase.rpc("agenda_save_service", { p_id: data.id, p_name: data.name, p_category: data.category, p_minutes: (await getConfig(supabase)).visit_minutes, p_price_usd: data.price_usd, p_active: data.active, p_lines: data.line_ids })
   );
 }
 
-const hoursSchema = z.object({ worker_id: uuid, week: z.array(shifts).length(7) });
+export async function deleteService(id: string) {
+  return mutate(uuid, id, async (supabase, rowId) => {
+    const { error, count } = await supabase.from("agenda_services").delete({ count: "exact" }).eq("id", rowId);
+    return error ? { error } : count ? undefined : notFound;
+  });
+}
+
+const hoursSchema = z.object({ worker_id: uuid, week: z.array(blocks).length(7) });
 
 export async function saveHours(input: z.input<typeof hoursSchema>) {
   return mutate(hoursSchema, input, async (supabase, data) =>
-    supabase.from("agenda_hours").upsert(data.week.map((dayShifts, i) => ({ worker_id: data.worker_id, weekday: i + 1, shifts: dayShifts })), { onConflict: "worker_id,weekday" })
+    supabase.from("agenda_hours").upsert(data.week.map((dayBlocks, i) => ({ worker_id: data.worker_id, weekday: i + 1, blocks: dayBlocks })), { onConflict: "worker_id,weekday" })
   );
 }
 
-const exceptionSchema = z.object({ day: day.refine((d) => d >= today(), "Elige una fecha de hoy en adelante"), worker_id: uuid.nullable(), shifts });
+const exceptionSchema = z.object({ day: day.refine((d) => d >= today(), "Elige una fecha de hoy en adelante"), worker_id: uuid.nullable(), blocks });
 
 export async function saveException(input: z.input<typeof exceptionSchema>) {
   return mutate(exceptionSchema, input, async (supabase, data) => supabase.from("agenda_exceptions").upsert(data, { onConflict: "day,worker_id" }));
@@ -138,4 +140,12 @@ const configSchema = z.object({ enabled: z.boolean(), lead_hours: z.number().int
 
 export async function saveConfig(input: z.input<typeof configSchema>) {
   return mutate(configSchema, input, async (supabase, data) => supabase.from("agenda_config").update(data).eq("id", true));
+}
+
+const blocksSchema = z
+  .object({ blocks: blocks.refine((starts) => starts.length > 0, "Deja al menos un bloque"), visit_minutes: z.number().int().min(15).max(600) })
+  .refine((c) => c.blocks.every((b) => b + c.visit_minutes <= LAST_MINUTE), "El último bloque terminaría después de la medianoche");
+
+export async function saveBlocks(input: z.input<typeof blocksSchema>) {
+  return mutate(blocksSchema, input, async (supabase, data) => supabase.from("agenda_config").update(data).eq("id", true));
 }

@@ -46,7 +46,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
 
   const worker = offer.workers.find((w) => w.id === workerId);
   const chosen = offer.services.filter((s) => serviceIds.includes(s.id));
-  const minutes = chosen.reduce((total, s) => total + s.minutes, 0);
+  const { minutes } = offer;
   const total = totalUsd(chosen);
   const available = offer.services.filter((s) => !workerId || s.worker_ids.includes(workerId));
   const together = (ids: string[]) => Boolean(workerId) || offer.workers.some((w) => ids.every((id) => offer.services.find((s) => s.id === id)?.worker_ids.includes(w.id)));
@@ -161,7 +161,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
                     return (
                       <button key={s.id} type="button" className={on ? "on" : ""} aria-pressed={on} disabled={blocked} onClick={() => toggleService(s.id)}>
                         <span className="bk-box">{on && <Check />}</span>
-                        <span><strong>{s.name}</strong><small>{blocked ? "Nadie lo hace junto con lo que elegiste" : formatDuration(s.minutes)}</small></span>
+                        <span><strong>{s.name}</strong>{blocked && <small>Nadie lo hace junto con lo que elegiste</small>}</span>
                         <span className="bk-price">{formatUsd(s.price_usd)}</span>
                       </button>
                     );
