@@ -1,6 +1,7 @@
 import type { BookedItem, GroupedAppointment, PublicService } from "./types";
 
 export const FEET = "Pies";
+export const HANDS = "Manos";
 
 type Choice = Pick<PublicService, "category" | "is_addon" | "worker_ids">;
 

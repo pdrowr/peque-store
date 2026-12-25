@@ -37,6 +37,11 @@ export function workersByStart({ day, workerIds, busy, minutes, earliest, ...sch
   return new Map([...byStart].sort(([a], [b]) => a - b));
 }
 
+export function freeBlocks(shifts: Shift[], items: Pick<Busy, "starts" | "ends">[]): { start: number; until: number }[] {
+  const free = shifts.filter(([start, end]) => !items.some((a) => a.starts < end && a.ends > start)).sort(([a], [b]) => a - b);
+  return free.map(([start, end], i) => ({ start, until: Math.min(end, free[i + 1]?.[0] ?? end) }));
+}
+
 export function nearestOpenDay(days: OpenDay[], wanted: string | null): string | null {
   const open = days.filter((d) => d.starts.length > 0);
   return (open.find((d) => wanted === null || d.day >= wanted) ?? open.at(-1))?.day ?? null;

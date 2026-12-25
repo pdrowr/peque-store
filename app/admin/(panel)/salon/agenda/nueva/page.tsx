@@ -6,15 +6,17 @@ import { isDay, today } from "@/lib/salon/dates";
 import { createClient } from "@/lib/supabase/server";
 import { createAppointment, findSalonSlots } from "../actions";
 
-export default async function NewAppointmentPage({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
-  const { dia } = await searchParams;
+export default async function NewAppointmentPage({ searchParams }: { searchParams: Promise<{ dia?: string; con?: string; hora?: string }> }) {
+  const { dia, con, hora } = await searchParams;
   const initialDay = isDay(dia) && dia >= today() ? dia : null;
   const supabase = await createClient();
   const [offer, rate] = await Promise.all([getOffer(supabase), getDayRate(supabase, today())]);
   if (offer.services.length === 0) return <p className="adm-muted">Primero agrega lo que ofrece el salón en <Link href="/admin/salon/agenda/servicios">Servicios</Link>.</p>;
+  const initialWorkerId = offer.workers.find((w) => w.id === con)?.id;
+  const initialStarts = initialDay && /^\d{1,4}$/.test(hora ?? "") ? Number(hora) : null;
   return (
     <section className="adm-panel bk-inline">
-      <BookingFlow key={initialDay} mode="salon" initialDay={initialDay} offer={offer} rate={rate?.rate ?? null} findSlots={findSalonSlots} book={createAppointment} />
+      <BookingFlow key={`${initialDay}-${initialWorkerId}-${initialStarts}`} mode="salon" initialDay={initialDay} initialWorkerId={initialWorkerId} initialStarts={initialStarts} offer={offer} rate={rate?.rate ?? null} findSlots={findSalonSlots} book={createAppointment} />
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { saveWorkerOrder } from "@/app/admin/(panel)/salon/actions";
 import { useSave } from "@/components/admin/salon/useSave";
 import { totalUsd } from "@/lib/agenda/messages";
-import { lanesFor, shiftsFor } from "@/lib/agenda/slots";
+import { freeBlocks, lanesFor, shiftsFor } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
 import { HOLDS_SLOT, type Exception, type GroupedAppointment, type Service, type Shift, type WorkerHours } from "@/lib/agenda/types";
 import { oncePerVisit } from "@/lib/agenda/visit";
@@ -33,6 +33,7 @@ type Props = {
   schedule: { hours: WorkerHours[]; exceptions: Exception[] };
   blocks: number[];
   feetWorkerId: string | null;
+  bookableFrom: number | null;
   dayClosed: boolean;
 };
 
@@ -43,7 +44,7 @@ function gapsBetween(shifts: Shift[], from: number, to: number): Shift[] {
   return Array.from({ length: edges.length / 2 }, (_, i): Shift => [edges[i * 2], edges[i * 2 + 1]]).filter(([start, end]) => start < end);
 }
 
-export function AgendaBoard({ day, today, initial, workers, lines, services, appointments, requests, schedule, blocks, feetWorkerId, dayClosed }: Props) {
+export function AgendaBoard({ day, today, initial, workers, lines, services, appointments, requests, schedule, blocks, feetWorkerId, bookableFrom, dayClosed }: Props) {
   const live = appointments.filter((a) => HOLDS_SLOT.includes(a.status));
   const visits = oncePerVisit(live);
   const dropped = oncePerVisit(appointments.filter((a) => !HOLDS_SLOT.includes(a.status)));
@@ -111,7 +112,9 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
                 {columns.map((c) => (
                   <div key={c.worker.id} className="ag-col" style={{ height: (to - from) * PX_PER_MINUTE }}>
                     {gapsBetween(c.shifts, from, to).map(([start, end]) => <span key={start} className="ag-off" style={place(start, end)} />)}
-                    {c.shifts.filter(([start, end]) => !c.items.some((a) => a.starts < end && a.ends > start)).map(([start]) => <span key={`b-${start}`} className="ag-free" style={{ top: (start - from) * PX_PER_MINUTE }}>{formatClock(start)}</span>)}
+                    {freeBlocks(c.shifts, c.items).map(({ start, until }) => (bookableFrom !== null && start >= bookableFrom
+                      ? <Link key={`b-${start}`} href={`/admin/salon/agenda/nueva?dia=${day}&con=${c.worker.id}&hora=${start}`} className="ag-free tap" style={place(start, until)} aria-label={`Agendar con ${c.worker.name} a las ${formatClock(start)}`}>{formatClock(start)}<span aria-hidden="true">+</span></Link>
+                      : <span key={`b-${start}`} className="ag-free" style={{ top: (start - from) * PX_PER_MINUTE }}>{formatClock(start)}</span>))}
                     {c.items.map((a) => (
                       <button key={a.id} type="button" className={`ag-item ${a.status} ${a.group_id === selected?.group_id ? "on" : ""}`} aria-pressed={a.id === selectedId} style={{ ...place(a.starts, a.ends), ...(c.count > 1 && { left: `${(c.lanes.get(a.id)! * 100) / c.count}%`, right: "auto", width: `calc(${100 / c.count}% - 4px)` }) }} onClick={() => select(a.id)}>
                         <strong>{a.client_name}</strong>
@@ -125,7 +128,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
               </div>
             </div>
           )}
-          <div className="ag-legend"><span className="confirmed">Confirmada</span><span className="pending">Por aprobar</span><span className="done">Atendida</span><span className="free">Bloque libre</span><span className="off">No atiende</span></div>
+          <div className="ag-legend"><span className="confirmed">Confirmada</span><span className="pending">Por aprobar</span><span className="done">Atendida</span><span className="free">Bloque libre{bookableFrom !== null && " (tócalo para agendar)"}</span><span className="off">No atiende</span></div>
           {dropped.length > 0 && <p className="adm-muted">Canceladas o rechazadas: {dropped.map((a) => <button key={a.id} type="button" className="adm-link-btn" onClick={() => select(a.id)}>{a.client_name}, {formatClock(a.starts)}</button>)}</p>}
         </section>
         <aside ref={detail} className="adm-panel" aria-label="Cita seleccionada">

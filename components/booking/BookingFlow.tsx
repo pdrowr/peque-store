@@ -24,22 +24,25 @@ type Props = {
   rate: number | null;
   salonPhone?: string | null;
   initialDay?: string | null;
+  initialWorkerId?: string;
+  initialStarts?: number | null;
   findSlots: (input: SlotsInput) => Promise<SlotsResult>;
   book: (input: BookingInput) => Promise<BookingResult>;
 };
 
 const Check = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
-export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, findSlots, book }: Props) {
+export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, initialWorkerId, initialStarts = null, findSlots, book }: Props) {
   const router = useRouter();
   const top = useRef<HTMLHeadingElement>(null);
-  const [step, setStep] = useState(1);
-  const [workerId, setWorkerId] = useState<string | null | undefined>(undefined);
+  const [step, setStep] = useState(initialWorkerId ? 2 : 1);
+  const [workerId, setWorkerId] = useState<string | null | undefined>(initialWorkerId);
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [quantities, setQuantities] = useState<Quantities>({});
   const [days, setDays] = useState<OpenDay[] | null>(null);
   const [day, setDay] = useState(initialDay);
   const [starts, setStarts] = useState<number | null>(null);
+  const [wantedStarts, setWantedStarts] = useState(initialStarts);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [booked, setBooked] = useState<string[] | null>(null);
@@ -95,6 +98,10 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
       const opened = nearestOpenDay(result.days, day);
       setDay(opened);
       setError(message ?? (day && opened && opened !== day ? `No hay horas libres para esta cita el ${longDay(day)}. Te mostramos otro día.` : null));
+      const isOpen = wantedStarts !== null && opened === day && result.days.some((d) => d.day === day && d.starts.includes(wantedStarts));
+      if (isOpen && !message) { setStarts(wantedStarts); setStep(4); return; }
+      if (wantedStarts !== null && opened === day && !message) setError(`A las ${formatClock(wantedStarts)} no hay espacio para esos servicios. Elige otra hora.`);
+      setWantedStarts(null);
       setStep(3);
     });
 
@@ -145,7 +152,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
 
   const canContinue = step === 2 ? chosen.length > 0 && !missingMain : step === 3 ? starts !== null : true;
   const next = () => { if (step === 2) loadSlots(); else if (step === 3) { setError(null); setStep(4); } else submit(); };
-  const nextLabel = step === 2 ? (pending ? "Buscando horas…" : "Elegir día y hora") : step === 3 ? "Continuar" : pending ? "Guardando…" : bySalon ? "Agendar cita" : "Pedir cita";
+  const nextLabel = step === 2 ? (pending ? "Buscando horas…" : wantedStarts !== null ? "Continuar" : "Elegir día y hora") : step === 3 ? "Continuar" : pending ? "Guardando…" : bySalon ? "Agendar cita" : "Pedir cita";
 
   return (
     <>
@@ -177,6 +184,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
         {step === 2 && (
           <>
             <h1 ref={top} tabIndex={-1}>{bySalon ? "¿Qué se va a hacer?" : "¿Qué te vas a hacer?"}</h1>
+            {wantedStarts !== null && day && <p className="bk-when ag-cap">{longDay(day)}, {formatClock(wantedStarts)}</p>}
             <p className="bk-sub">Puedes elegir varios. {withWho}.</p>
             {groups.map(({ title, hint, services }) => (
               <section key={title} className="bk-group">
@@ -215,7 +223,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
             <h1 ref={top} tabIndex={-1}>Elige día y hora</h1>
             <p className="bk-sub">La cita dura {formatDuration(minutes)}. {withWho}.</p>
             {error && <p className="form-error" role="alert">{error}</p>}
-            <SlotPicker days={days} day={day} starts={starts} noon={NOON} onDay={(d) => { setDay(d); setStarts(null); }} onStart={setStarts} />
+            <SlotPicker days={days} day={day} starts={starts} noon={NOON} onDay={(d) => { setDay(d); setStarts(null); setWantedStarts(null); }} onStart={(s) => { setStarts(s); setWantedStarts(null); }} />
           </>
         )}
         {step === 4 && (
