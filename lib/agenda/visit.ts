@@ -36,6 +36,9 @@ export function pickPeople(options: string[][], prefer: (ids: string[]) => strin
 
 export const isFeet = (part: Choice[]) => part.some((s) => !s.is_addon && s.category === FEET);
 
+export const sharesSlot = (part: Choice[], workerId: string, feetWorkerId: string | null) =>
+  workerId === feetWorkerId && isFeet(part) && part.every((s) => s.is_addon || s.category === FEET);
+
 export function planVisit<T extends Choice>(chosen: T[], workerId: string | null, feetWorkerId: string | null): { parts: T[][]; people: string[][] } {
   const mains = chosen.filter((s) => !s.is_addon);
   const feet = mains.filter((s) => s.category === FEET);

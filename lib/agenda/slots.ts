@@ -1,5 +1,5 @@
 import { formatClock, weekdayOf } from "./time";
-import type { AgendaConfig, Busy, Exception, Shift, WorkerHours } from "./types";
+import type { AgendaConfig, Busy, Exception, OpenDay, Shift, WorkerHours } from "./types";
 
 const STEP = 30;
 
@@ -35,6 +35,23 @@ export function workersByStart({ day, workerIds, busy, minutes, earliest, ...sch
     }
   }
   return new Map([...byStart].sort(([a], [b]) => a - b));
+}
+
+export function nearestOpenDay(days: OpenDay[], wanted: string | null): string | null {
+  const open = days.filter((d) => d.starts.length > 0);
+  return (open.find((d) => wanted === null || d.day >= wanted) ?? open.at(-1))?.day ?? null;
+}
+
+export function lanesFor(items: { id: string; starts: number; ends: number }[]): { lanes: Map<string, number>; count: number } {
+  const lanes = new Map<string, number>();
+  const ends: number[] = [];
+  for (const item of [...items].sort((a, b) => a.starts - b.starts)) {
+    const free = ends.findIndex((end) => end <= item.starts);
+    const lane = free === -1 ? ends.length : free;
+    ends[lane] = item.ends;
+    lanes.set(item.id, lane);
+  }
+  return { lanes, count: Math.max(1, ends.length) };
 }
 
 export function leastBusy(workerIds: string[], day: string, busy: Busy[]): string | undefined {

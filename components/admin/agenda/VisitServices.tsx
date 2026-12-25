@@ -5,14 +5,14 @@ import { saveAppointmentServices } from "@/app/admin/(panel)/salon/agenda/action
 import { totalUsd } from "@/lib/agenda/messages";
 import { MAX_QUANTITY, quantityOf, toItems, type Quantities } from "@/lib/agenda/services";
 import type { GroupedAppointment, Service } from "@/lib/agenda/types";
-import { splitVisit } from "@/lib/agenda/visit";
+import { sharesSlot, splitVisit } from "@/lib/agenda/visit";
 import { formatUsd } from "@/lib/salon/money";
 import type { Line, Worker } from "@/lib/salon/types";
 import { useSave } from "../salon/useSave";
 
-type Props = { parts: GroupedAppointment[]; workers: Worker[]; lines: Line[]; services: Service[]; busyWorkers: string[]; onDone: () => void };
+type Props = { parts: GroupedAppointment[]; workers: Worker[]; lines: Line[]; services: Service[]; busyWorkers: string[]; feetWorkerId: string | null; onDone: () => void };
 
-export function VisitServices({ parts, workers, lines, services, busyWorkers, onDone }: Props) {
+export function VisitServices({ parts, workers, lines, services, busyWorkers, feetWorkerId, onDone }: Props) {
   const booked = parts.flatMap((p) => p.items.map((i) => ({ ...i, worker_id: p.worker_id })));
   const bookedItem = (id: string) => booked.find((i) => i.service_id === id);
   const [serviceIds, setServiceIds] = useState(() => booked.flatMap((i) => i.service_id ?? []));
@@ -39,6 +39,7 @@ export function VisitServices({ parts, workers, lines, services, busyWorkers, on
     const workerId = [people[lead.category], before].find((id) => able.some((w) => w.id === id)) ?? "";
     return { category: lead.category, items, able, workerId };
   });
+  const isBusy = (items: typeof chosen, id: string) => busyWorkers.includes(id) && !sharesSlot(items, id, feetWorkerId);
   const toggle = (id: string) => setServiceIds((ids) => (ids.includes(id) ? ids.filter((s) => s !== id) : [...ids, id]));
   const ready = assigned.length > 0 && assigned.every((p) => p.workerId);
 
@@ -71,7 +72,7 @@ export function VisitServices({ parts, workers, lines, services, busyWorkers, on
           <span className="ag-label">Quién hace {p.category.toLowerCase()}</span>
           <select className="adm-input" required value={p.workerId} onChange={(e) => setPeople((all) => ({ ...all, [p.category]: e.target.value }))}>
             <option value="" disabled>{p.able.length > 0 ? "Elige a la persona" : "Nadie hace todo lo elegido"}</option>
-            {p.able.map((w) => <option key={w.id} value={w.id} disabled={busyWorkers.includes(w.id)}>{w.name}{busyWorkers.includes(w.id) && " (ocupada a esa hora)"}</option>)}
+            {p.able.map((w) => <option key={w.id} value={w.id} disabled={isBusy(p.items, w.id)}>{w.name}{isBusy(p.items, w.id) && " (ocupada a esa hora)"}</option>)}
           </select>
         </label>
       ))}

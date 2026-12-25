@@ -13,7 +13,7 @@ const unwrap = <T>({ data, error }: Result): T => {
   return data as T;
 };
 
-const APPOINTMENT_COLUMNS = "id, group_id, worker_id, day, starts, ends, client_name, client_phone, status, visit_id";
+const APPOINTMENT_COLUMNS = "id, group_id, worker_id, day, starts, ends, client_name, client_phone, status, visit_id, shared";
 
 export async function getConfig(supabase: SupabaseClient): Promise<AgendaConfig> {
   return unwrap(await supabase.from("agenda_config").select("enabled, lead_hours, horizon_days, blocks, visit_minutes, feet_worker_id").single());
@@ -42,7 +42,7 @@ export async function getSchedule(supabase: SupabaseClient, from: string): Promi
 }
 
 export async function getBusy(supabase: SupabaseClient, from: string, to: string): Promise<Busy[]> {
-  return unwrap(await supabase.from("agenda_appointments").select("worker_id, day, starts, ends").gte("day", from).lte("day", to).in("status", HOLDS_SLOT));
+  return unwrap(await supabase.from("agenda_appointments").select("worker_id, day, starts, ends").gte("day", from).lte("day", to).eq("shared", false).in("status", HOLDS_SLOT));
 }
 
 async function withItems(supabase: SupabaseClient, result: Result): Promise<GroupedAppointment[]> {

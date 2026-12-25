@@ -6,6 +6,7 @@ import type { BookingInput, BookingResult, SlotsInput, SlotsResult } from "@/lib
 import type { Offer } from "@/lib/agenda/data";
 import { formatPhone, normalizePhone, requestMessage, totalUsd, whatsappLink } from "@/lib/agenda/messages";
 import { lacksMain, MAX_QUANTITY, quantityOf, toItems, type Quantities } from "@/lib/agenda/services";
+import { nearestOpenDay } from "@/lib/agenda/slots";
 import { formatClock, formatDuration } from "@/lib/agenda/time";
 import type { OpenDay, PublicService } from "@/lib/agenda/types";
 import { FEET, isFeet, isPossible, joinNames, keepPossible, planVisit } from "@/lib/agenda/visit";
@@ -22,13 +23,14 @@ type Props = {
   offer: Offer;
   rate: number | null;
   salonPhone?: string | null;
+  initialDay?: string | null;
   findSlots: (input: SlotsInput) => Promise<SlotsResult>;
   book: (input: BookingInput) => Promise<BookingResult>;
 };
 
 const Check = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
-export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: Props) {
+export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, findSlots, book }: Props) {
   const router = useRouter();
   const top = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState(1);
@@ -36,7 +38,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [quantities, setQuantities] = useState<Quantities>({});
   const [days, setDays] = useState<OpenDay[] | null>(null);
-  const [day, setDay] = useState<string | null>(null);
+  const [day, setDay] = useState(initialDay);
   const [starts, setStarts] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -90,8 +92,9 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
       const result = await findSlots({ workerId: first, serviceIds }).catch(() => ({ ok: false, error: OFFLINE }) as const);
       if (!result.ok) { setError(result.error); return; }
       setDays(result.days);
-      setDay((current) => (result.days.find((d) => d.day === current && d.starts.length > 0) ?? result.days.find((d) => d.starts.length > 0))?.day ?? null);
-      setError(message);
+      const opened = nearestOpenDay(result.days, day);
+      setDay(opened);
+      setError(message ?? (day && opened && opened !== day ? `No hay horas libres para esta cita el ${longDay(day)}. Te mostramos otro día.` : null));
       setStep(3);
     });
 

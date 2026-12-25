@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { saveWorkerOrder } from "@/app/admin/(panel)/salon/actions";
 import { useSave } from "@/components/admin/salon/useSave";
 import { totalUsd } from "@/lib/agenda/messages";
-import { shiftsFor } from "@/lib/agenda/slots";
+import { lanesFor, shiftsFor } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
 import { HOLDS_SLOT, type Exception, type GroupedAppointment, type Service, type Shift, type WorkerHours } from "@/lib/agenda/types";
 import { oncePerVisit } from "@/lib/agenda/visit";
@@ -16,6 +16,7 @@ import type { Line, Worker } from "@/lib/salon/types";
 import { AppointmentPanel } from "./AppointmentPanel";
 
 const PX_PER_MINUTE = 1.2;
+const COLUMN_WIDTH = 132;
 const HOUR = 60;
 const DAY_END = 1440;
 const STACKED = "(max-width: 980px)";
@@ -31,6 +32,7 @@ type Props = {
   requests: Omit<GroupedAppointment, "items">[];
   schedule: { hours: WorkerHours[]; exceptions: Exception[] };
   blocks: number[];
+  feetWorkerId: string | null;
   dayClosed: boolean;
 };
 
@@ -41,14 +43,16 @@ function gapsBetween(shifts: Shift[], from: number, to: number): Shift[] {
   return Array.from({ length: edges.length / 2 }, (_, i): Shift => [edges[i * 2], edges[i * 2 + 1]]).filter(([start, end]) => start < end);
 }
 
-export function AgendaBoard({ day, today, initial, workers, lines, services, appointments, requests, schedule, blocks, dayClosed }: Props) {
+export function AgendaBoard({ day, today, initial, workers, lines, services, appointments, requests, schedule, blocks, feetWorkerId, dayClosed }: Props) {
   const live = appointments.filter((a) => HOLDS_SLOT.includes(a.status));
   const visits = oncePerVisit(live);
   const dropped = oncePerVisit(appointments.filter((a) => !HOLDS_SLOT.includes(a.status)));
   const [selectedId, setSelectedId] = useState(initial ?? live.find((a) => a.status === "pending")?.id ?? live[0]?.id ?? null);
   const selected = appointments.find((a) => a.id === selectedId);
   const partnerOf = (a: GroupedAppointment) => appointments.find((o) => o.group_id === a.group_id && o.id !== a.id) ?? null;
-  const busyDuring = (a: GroupedAppointment) => live.filter((o) => o.group_id !== a.group_id && o.starts < a.ends && o.ends > a.starts).map((o) => o.worker_id);
+  const during = (a: GroupedAppointment) => live.filter((o) => o.group_id !== a.group_id && o.starts < a.ends && o.ends > a.starts);
+  const busyDuring = (a: GroupedAppointment) => during(a).filter((o) => !o.shared).map((o) => o.worker_id);
+  const crossedWith = (a: GroupedAppointment) => [a, partnerOf(a)].flatMap((part) => (part && HOLDS_SLOT.includes(part.status) ? during(part).filter((o) => o.worker_id === part.worker_id) : []));
   const partnerName = (a: GroupedAppointment) => workers.find((w) => w.id === partnerOf(a)?.worker_id)?.name;
   const [ordering, setOrdering] = useState(false);
   const { error: orderError, pending: savingOrder, save: saveOrder } = useSave();
@@ -60,7 +64,8 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
 
   const columns = workers
     .map((worker) => ({ worker, shifts: worker.active ? shiftsFor(worker.id, day, schedule) : [], items: live.filter((a) => a.worker_id === worker.id) }))
-    .filter((c) => c.shifts.length > 0 || c.items.length > 0);
+    .filter((c) => c.shifts.length > 0 || c.items.length > 0)
+    .map((c) => ({ ...c, ...lanesFor(c.items) }));
   const move = (id: string, neighbor: string) => saveOrder(() => saveWorkerOrder(moveTo(workers.map((w) => w.id), id, neighbor)));
   const edges = [...columns.flatMap((c) => c.shifts.flat()), ...live.flatMap((a) => [a.starts, a.ends])];
   const from = Math.floor(Math.min(...edges) / HOUR) * HOUR;
@@ -87,7 +92,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
           )}
           {columns.length === 0 ? <p className="adm-muted">Nadie atiende este día. Puedes cambiarlo en <Link href="/admin/salon/agenda/horarios">Horarios</Link>.</p> : (
             <div className="ag-scroll">
-              <div className="ag-board" style={{ gridTemplateColumns: `58px repeat(${columns.length}, minmax(132px, 1fr))` }}>
+              <div className="ag-board" style={{ gridTemplateColumns: `58px ${columns.map((c) => `minmax(${COLUMN_WIDTH * c.count}px, ${c.count}fr)`).join(" ")}` }}>
                 <span className="ag-corner" />
                 {columns.map((c, i) => (
                   <div key={c.worker.id} className="ag-col-head">
@@ -108,7 +113,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
                     {gapsBetween(c.shifts, from, to).map(([start, end]) => <span key={start} className="ag-off" style={place(start, end)} />)}
                     {c.shifts.filter(([start, end]) => !c.items.some((a) => a.starts < end && a.ends > start)).map(([start]) => <span key={`b-${start}`} className="ag-free" style={{ top: (start - from) * PX_PER_MINUTE }}>{formatClock(start)}</span>)}
                     {c.items.map((a) => (
-                      <button key={a.id} type="button" className={`ag-item ${a.status} ${a.group_id === selected?.group_id ? "on" : ""}`} aria-pressed={a.id === selectedId} style={place(a.starts, a.ends)} onClick={() => select(a.id)}>
+                      <button key={a.id} type="button" className={`ag-item ${a.status} ${a.group_id === selected?.group_id ? "on" : ""}`} aria-pressed={a.id === selectedId} style={{ ...place(a.starts, a.ends), ...(c.count > 1 && { left: `${(c.lanes.get(a.id)! * 100) / c.count}%`, right: "auto", width: `calc(${100 / c.count}% - 4px)` }) }} onClick={() => select(a.id)}>
                         <strong>{a.client_name}</strong>
                         {partnerName(a) && <small>Junto con {partnerName(a)}</small>}
                         <small>{formatClock(a.starts)} a {formatClock(a.ends)}</small>
@@ -125,7 +130,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
         </section>
         <aside ref={detail} className="adm-panel" aria-label="Cita seleccionada">
           {selected
-            ? <AppointmentPanel key={`${selected.id}-${partnerOf(selected)?.worker_id}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} partner={partnerOf(selected)} workers={workers} lines={lines} services={services} schedule={schedule} blocks={blocks} today={today} busyWorkers={busyDuring(selected)} dayClosed={dayClosed} />
+            ? <AppointmentPanel key={`${selected.id}-${partnerOf(selected)?.worker_id}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} partner={partnerOf(selected)} workers={workers} lines={lines} services={services} schedule={schedule} blocks={blocks} today={today} busyWorkers={busyDuring(selected)} feetWorkerId={feetWorkerId} crossed={crossedWith(selected)} dayClosed={dayClosed} />
             : <p className="adm-muted">{live.length === 0 ? "Todavía no hay citas para este día." : "Toca una cita para verla."}</p>}
         </aside>
       </div>

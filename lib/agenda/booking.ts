@@ -4,10 +4,10 @@ import { addDays, isDay, today } from "@/lib/salon/dates";
 import { getBusy, getConfig, getOffer, getSchedule } from "./data";
 import { normalizePhone } from "./messages";
 import { lacksMain, MAX_QUANTITY } from "./services";
-import { leastBusy, workersByStart } from "./slots";
+import { leastBusy, shiftsFor, startsOf, workersByStart } from "./slots";
 import { earliestStart } from "./time";
 import type { OpenDay } from "./types";
-import { pickPeople, planVisit } from "./visit";
+import { pickPeople, planVisit, sharesSlot } from "./visit";
 
 export const TAKEN = "Esa hora ya no está libre. Elige otra.";
 const OVERLAP_CODE = "23P01";
@@ -62,7 +62,9 @@ async function loadSlots(supabase: SupabaseClient, { workerId, serviceIds }: Slo
   const slots = days.map((day) => {
     const earliest = earliestStart(day, bySalon ? 0 : config.lead_hours);
     const free = people.map((workerIds) => workersByStart({ ...schedule, day, workerIds, busy, minutes: offer.minutes, earliest }));
-    const byStart = new Map([...free[0].keys()].map((start) => [start, free.map((f) => f.get(start) ?? [])]));
+    const shared = people.map((workerIds, i) => workerIds.filter((id) => sharesSlot(parts[i], id, offer.feetWorkerId)));
+    const starts = parts.length === 1 && shared[0].length > 0 ? startsOf(shiftsFor(shared[0][0], day, schedule)).filter((s) => s >= earliest) : [...free[0].keys()];
+    const byStart = new Map(starts.map((start) => [start, free.map((f, i) => [...new Set([...(f.get(start) ?? []), ...shared[i]])])]));
     return { day, byStart: new Map([...byStart].filter(([, options]) => pickPeople(options))) };
   });
   return { slots, busy, parts, workers: offer.workers };

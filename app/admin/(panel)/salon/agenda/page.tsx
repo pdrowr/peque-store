@@ -25,9 +25,9 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
       <div className="ag-top">
         <PeriodNav mode="dia" value={day} basePath="/admin/salon/agenda" />
         {day !== now && <Link href="/admin/salon/agenda" className="adm-link-btn">Ir a hoy</Link>}
-        <Link href="/admin/salon/agenda/nueva" className="btn-primary">Nueva cita</Link>
+        <Link href={`/admin/salon/agenda/nueva?dia=${day}`} className="btn-primary">Nueva cita</Link>
       </div>
-      <AgendaBoard key={`${day}-${cita ?? ""}`} day={day} today={now} initial={cita ?? null} workers={workers} lines={lines} services={services} appointments={appointments} requests={requests} schedule={schedule} blocks={config.blocks} dayClosed={dayClosed} />
+      <AgendaBoard key={`${day}-${cita ?? ""}`} day={day} today={now} initial={cita ?? null} workers={workers} lines={lines} services={services} appointments={appointments} requests={requests} schedule={schedule} blocks={config.blocks} feetWorkerId={config.feet_worker_id} dayClosed={dayClosed} />
     </>
   );
 }

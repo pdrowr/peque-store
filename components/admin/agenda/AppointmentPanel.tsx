@@ -8,7 +8,7 @@ import { appointmentMessage, formatPhone, totalUsd, whatsappLink } from "@/lib/a
 import { blocksLabel, shiftsFor, startsOf } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
 import type { AppointmentStatus, Exception, GroupedAppointment, Service, WorkerHours } from "@/lib/agenda/types";
-import { FEET, wholeVisit } from "@/lib/agenda/visit";
+import { FEET, joinNames, wholeVisit } from "@/lib/agenda/visit";
 import { formatUsd } from "@/lib/salon/money";
 import { DEFAULT_METHOD, type Line, type Method, type Worker } from "@/lib/salon/types";
 import type { SalonResult } from "@/lib/salon/mutate";
@@ -28,10 +28,12 @@ type Props = {
   today: string;
   blocks: number[];
   busyWorkers: string[];
+  feetWorkerId: string | null;
+  crossed: GroupedAppointment[];
   dayClosed: boolean;
 };
 
-export function AppointmentPanel({ appointment, partner, workers, lines, services, schedule, blocks, today, busyWorkers, dayClosed }: Props) {
+export function AppointmentPanel({ appointment, partner, workers, lines, services, schedule, blocks, today, busyWorkers, feetWorkerId, crossed, dayClosed }: Props) {
   const router = useRouter();
   const { error, setError, pending, save } = useSave();
   const [day, setDay] = useState(appointment.day);
@@ -79,7 +81,7 @@ export function AppointmentPanel({ appointment, partner, workers, lines, service
     return (
       <div className="ag-panel">
         <h2>Servicios de {client_name}</h2>
-        <VisitServices parts={partner ? [appointment, partner] : [appointment]} workers={workers} lines={lines} services={services} busyWorkers={busyWorkers} onDone={() => setEditing(false)} />
+        <VisitServices parts={partner ? [appointment, partner] : [appointment]} workers={workers} lines={lines} services={services} busyWorkers={busyWorkers} feetWorkerId={feetWorkerId} onDone={() => setEditing(false)} />
       </div>
     );
   }
@@ -120,9 +122,11 @@ export function AppointmentPanel({ appointment, partner, workers, lines, service
         </form>
       )}
 
+      {open && !moved && crossed.length > 0 && <p className="adm-muted"><strong>{nameOf(crossed[0].worker_id)} también tiene a esa hora a {joinNames(crossed.map((a) => a.client_name))}.</strong> Puedes dejarlo así, o cambiar quién hace los pies en «Editar servicios».</p>}
+
       {error && <p className="fld-err" role="alert">{error}</p>}
 
-      {status === "pending" && !moved && feetPerson && <p className="adm-muted">Los pies están asignados a {nameOf(feetPerson.worker_id)}. Si los hará otra persona, cámbialo en «Editar servicios» antes de aprobar.</p>}
+      {status === "pending" && !moved && feetPerson && crossed.length === 0 && <p className="adm-muted">Los pies están asignados a {nameOf(feetPerson.worker_id)}. Si los hará otra persona, cámbialo en «Editar servicios» antes de aprobar.</p>}
 
       {status === "pending" && !moved && (
         <button type="button" className="btn-primary ok" disabled={pending} onClick={() => saveAndNotify(() => approveAppointment(id), "confirmed")}>{client_phone ? "Aprobar y avisar por WhatsApp" : "Aprobar"}</button>
