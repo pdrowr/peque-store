@@ -7,27 +7,31 @@ import { approveAppointment, cancelAppointment, completeAppointment, moveAppoint
 import { appointmentMessage, formatPhone, totalUsd, whatsappLink } from "@/lib/agenda/messages";
 import { blocksLabel, shiftsFor, startsOf } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
-import type { Appointment, AppointmentStatus, Exception, Service, WorkerHours } from "@/lib/agenda/types";
+import type { AppointmentStatus, Exception, GroupedAppointment, Service, WorkerHours } from "@/lib/agenda/types";
+import { wholeVisit } from "@/lib/agenda/visit";
 import { formatUsd } from "@/lib/salon/money";
 import { DEFAULT_METHOD, type Line, type Method, type Worker } from "@/lib/salon/types";
 import type { SalonResult } from "@/lib/salon/mutate";
 import { MethodSelect } from "../salon/MoneyFields";
 import { useSave } from "../salon/useSave";
+import { VisitServices } from "./VisitServices";
 
 const STATUS: Record<AppointmentStatus, string> = { pending: "Por aprobar", confirmed: "Confirmada", done: "Atendida", rejected: "Rechazada", cancelled: "Cancelada" };
 
 type Props = {
-  appointment: Appointment;
+  appointment: GroupedAppointment;
+  partner: GroupedAppointment | null;
   workers: Worker[];
   lines: Line[];
   services: Service[];
   schedule: { hours: WorkerHours[]; exceptions: Exception[] };
   today: string;
   blocks: number[];
+  busyWorkers: string[];
   dayClosed: boolean;
 };
 
-export function AppointmentPanel({ appointment, workers, lines, services, schedule, blocks, today, dayClosed }: Props) {
+export function AppointmentPanel({ appointment, partner, workers, lines, services, schedule, blocks, today, busyWorkers, dayClosed }: Props) {
   const router = useRouter();
   const { error, setError, pending, save } = useSave();
   const [day, setDay] = useState(appointment.day);
@@ -35,17 +39,19 @@ export function AppointmentPanel({ appointment, workers, lines, services, schedu
   const [workerId, setWorkerId] = useState(appointment.worker_id);
   const [method, setMethod] = useState<Method>(DEFAULT_METHOD);
   const [isCredit, setIsCredit] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [dropping, setDropping] = useState(false);
 
   const { id, status, client_name, client_phone, items } = appointment;
   const nameOf = (workerKey: string) => workers.find((w) => w.id === workerKey)?.name ?? "—";
   const open = status === "pending" || status === "confirmed";
   const moved = day !== appointment.day || starts !== appointment.starts || workerId !== appointment.worker_id;
-  const offered = day ? startsOf(shiftsFor(workerId, day, schedule)) : [];
+  const visit = wholeVisit(partner ? [appointment, partner] : [appointment], nameOf);
+  const offeredBy = (id: string) => (day ? startsOf(shiftsFor(id, day, schedule)) : []);
   const times = [...new Set([...blocks, appointment.starts])].sort((a, b) => a - b);
-  const outside = moved && !offered.includes(starts);
+  const outside = moved ? [workerId, ...(partner ? [partner.worker_id] : [])].filter((id) => !offeredBy(id).includes(starts)) : [];
   const canDo = (worker: Worker) => worker.active && items.every((i) => services.find((s) => s.id === i.service_id)?.line_ids.some((l) => lines.find((line) => line.id === l)?.worker_id === worker.id));
-  const linkFor = (next: AppointmentStatus) => (client_phone ? whatsappLink(client_phone, appointmentMessage({ ...appointment, status: next }, nameOf(appointment.worker_id))) : null);
+  const linkFor = (next: AppointmentStatus) => (client_phone ? whatsappLink(client_phone, appointmentMessage({ ...visit.appointment, status: next }, visit.workerName)) : null);
 
   const saveAndNotify = (run: () => Promise<SalonResult>, next: AppointmentStatus) => {
     const link = linkFor(next);
@@ -68,18 +74,31 @@ export function AppointmentPanel({ appointment, workers, lines, services, schedu
   const notice = !["done", "pending"].includes(status) && linkFor(status);
   const canComplete = status === "confirmed" || (status === "done" && !appointment.visit_id);
 
+  if (editing) {
+    return (
+      <div className="ag-panel">
+        <h2>Servicios de {client_name}</h2>
+        <VisitServices parts={partner ? [appointment, partner] : [appointment]} workers={workers} lines={lines} services={services} busyWorkers={busyWorkers} onDone={() => setEditing(false)} />
+      </div>
+    );
+  }
+
   return (
     <div className="ag-panel">
       <div>
         <span className={`ag-state ${status}`}>{STATUS[status]}</span>
         <h2>{client_name}</h2>
         <p className="adm-muted">{client_phone ? <a href={`https://wa.me/${client_phone}`} target="_blank" rel="noreferrer">{formatPhone(client_phone)}</a> : "Sin WhatsApp"}</p>
-        <p className="adm-muted">Con {nameOf(appointment.worker_id)}, {formatClock(appointment.starts)} a {formatClock(appointment.ends)}</p>
+        <p className="adm-muted">Con {visit.workerName}, {formatClock(appointment.starts)} a {formatClock(appointment.ends)}</p>
       </div>
       <ul className="adm-list">
-        {items.map((i) => <li key={i.id}><span>{i.name}</span><strong>{formatUsd(i.price_usd)}</strong></li>)}
-        <li className="sal-total"><span>Total</span><strong>{formatUsd(totalUsd(items))}</strong></li>
+        {visit.appointment.items.map((i) => <li key={i.id}><span>{i.name}</span><strong>{formatUsd(i.price_usd)}</strong></li>)}
+        <li className="sal-total"><span>Total</span><strong>{formatUsd(totalUsd(visit.appointment.items))}</strong></li>
       </ul>
+
+      {(open || canComplete) && !moved && (visit.appointment.items.some((i) => i.service_id === null)
+        ? <p className="adm-muted">Uno de los servicios fue eliminado de la lista, así que esta cita no se puede editar.</p>
+        : <button type="button" className="btn-mini ghost" onClick={() => setEditing(true)}>Editar servicios o quién los hace</button>)}
 
       {open && (
         <form className="ag-move" onSubmit={move}>
@@ -91,10 +110,11 @@ export function AppointmentPanel({ appointment, workers, lines, services, schedu
           </label>
           <label className="ag-field"><span className="ag-label">Con</span>
             <select className="adm-input" value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
-              {workers.filter((w) => w.id === appointment.worker_id || canDo(w)).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              {workers.filter((w) => w.id === appointment.worker_id || (w.id !== partner?.worker_id && canDo(w))).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
           </label>
-          {outside && <p className="adm-muted wide">{nameOf(workerId)} no tiene ese bloque ese día ({blocksLabel(offered)}). Puedes guardarla igual.</p>}
+          {partner && <p className="adm-muted wide">El día y la hora cambian para las dos. Para cambiar a {nameOf(partner.worker_id)}, toca su parte en el calendario.</p>}
+          {outside.map((id) => <p key={id} className="adm-muted wide">{nameOf(id)} no tiene ese bloque ese día ({blocksLabel(offeredBy(id))}). Puedes guardarla igual.</p>)}
           {moved && <button type="submit" className="btn-primary wide" disabled={pending}>{pending ? "Guardando…" : "Guardar cambio"}</button>}
         </form>
       )}

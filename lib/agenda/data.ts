@@ -2,8 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { today } from "@/lib/salon/dates";
 import type { Line, Worker } from "@/lib/salon/types";
 import { blockShifts } from "./slots";
-import type { AgendaConfig, Appointment, AppointmentItem, Busy, Exception, PublicService, Service, WorkerHours } from "./types";
+import type { AgendaConfig, BookedItem, Busy, Exception, GroupedAppointment, PublicService, Service, WorkerHours } from "./types";
 import { HOLDS_SLOT } from "./types";
+import { oncePerVisit } from "./visit";
 
 type Result = { data: unknown; error: { message: string } | null };
 
@@ -12,7 +13,7 @@ const unwrap = <T>({ data, error }: Result): T => {
   return data as T;
 };
 
-const APPOINTMENT_COLUMNS = "id, worker_id, day, starts, ends, client_name, client_phone, status, visit_id";
+const APPOINTMENT_COLUMNS = "id, group_id, worker_id, day, starts, ends, client_name, client_phone, status, visit_id";
 
 export async function getConfig(supabase: SupabaseClient): Promise<AgendaConfig> {
   return unwrap(await supabase.from("agenda_config").select("enabled, lead_hours, horizon_days, blocks, visit_minutes").single());
@@ -44,31 +45,31 @@ export async function getBusy(supabase: SupabaseClient, from: string, to: string
   return unwrap(await supabase.from("agenda_appointments").select("worker_id, day, starts, ends").gte("day", from).lte("day", to).in("status", HOLDS_SLOT));
 }
 
-async function withItems(supabase: SupabaseClient, result: Result): Promise<Appointment[]> {
-  const appointments = unwrap<Omit<Appointment, "items">[]>(result);
+async function withItems(supabase: SupabaseClient, result: Result): Promise<GroupedAppointment[]> {
+  const appointments = unwrap<Omit<GroupedAppointment, "items">[]>(result);
   if (appointments.length === 0) return [];
-  const items = unwrap<AppointmentItem[]>(
-    await supabase.from("agenda_items").select("id, appointment_id, service_id, line_id, name, minutes, price_usd").in("appointment_id", appointments.map((a) => a.id)).order("name")
+  const items = unwrap<BookedItem[]>(
+    await supabase.from("agenda_items").select("id, appointment_id, service_id, line_id, name, minutes, quantity, price_usd").in("appointment_id", appointments.map((a) => a.id)).order("name")
   );
   return appointments.map((a) => ({ ...a, items: items.filter((i) => i.appointment_id === a.id) }));
 }
 
-export async function getAppointments(supabase: SupabaseClient, day: string): Promise<Appointment[]> {
+export async function getAppointments(supabase: SupabaseClient, day: string): Promise<GroupedAppointment[]> {
   return withItems(supabase, await supabase.from("agenda_appointments").select(APPOINTMENT_COLUMNS).eq("day", day).order("starts"));
 }
 
-export async function getAppointment(supabase: SupabaseClient, id: string): Promise<Appointment | null> {
-  const [appointment] = await withItems(supabase, await supabase.from("agenda_appointments").select(APPOINTMENT_COLUMNS).eq("id", id));
-  return appointment ?? null;
+export async function getVisit(supabase: SupabaseClient, id: string): Promise<GroupedAppointment[]> {
+  const { data } = await supabase.from("agenda_appointments").select("group_id").eq("id", id).maybeSingle();
+  return data ? withItems(supabase, await supabase.from("agenda_appointments").select(APPOINTMENT_COLUMNS).eq("group_id", data.group_id)) : [];
 }
 
-export async function getRequests(supabase: SupabaseClient): Promise<Omit<Appointment, "items">[]> {
-  return unwrap(await supabase.from("agenda_appointments").select(APPOINTMENT_COLUMNS).eq("status", "pending").gte("day", today()).order("day").order("starts"));
+export async function getRequests(supabase: SupabaseClient): Promise<Omit<GroupedAppointment, "items">[]> {
+  return oncePerVisit(unwrap<Omit<GroupedAppointment, "items">[]>(await supabase.from("agenda_appointments").select(APPOINTMENT_COLUMNS).eq("status", "pending").gte("day", today()).order("day").order("starts")));
 }
 
 export async function countRequests(supabase: SupabaseClient): Promise<number> {
-  const { count } = await supabase.from("agenda_appointments").select("id", { count: "exact", head: true }).eq("status", "pending").gte("day", today());
-  return count ?? 0;
+  const { data } = await supabase.from("agenda_appointments").select("group_id").eq("status", "pending").gte("day", today());
+  return oncePerVisit(data ?? []).length;
 }
 
 export async function getSalonPhone(supabase: SupabaseClient): Promise<string | null> {

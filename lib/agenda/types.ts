@@ -19,6 +19,8 @@ export type Appointment = {
   visit_id: string | null;
   items: AppointmentItem[];
 };
+export type BookedItem = AppointmentItem & { quantity: number };
+export type GroupedAppointment = Omit<Appointment, "items"> & { group_id: string; items: BookedItem[] };
 export type Busy = { worker_id: string; day: string; starts: number; ends: number };
 
 export type PublicService = Pick<Service, "id" | "name" | "category" | "price_usd" | "is_addon" | "per_unit"> & { worker_ids: string[] };

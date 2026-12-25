@@ -7,7 +7,8 @@ import { useSave } from "@/components/admin/salon/useSave";
 import { totalUsd } from "@/lib/agenda/messages";
 import { shiftsFor } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
-import { HOLDS_SLOT, type Appointment, type Exception, type Service, type Shift, type WorkerHours } from "@/lib/agenda/types";
+import { HOLDS_SLOT, type Exception, type GroupedAppointment, type Service, type Shift, type WorkerHours } from "@/lib/agenda/types";
+import { oncePerVisit } from "@/lib/agenda/visit";
 import { longDay } from "@/lib/salon/dates";
 import { formatUsd, sum } from "@/lib/salon/money";
 import { moveTo } from "@/lib/salon/order";
@@ -26,8 +27,8 @@ type Props = {
   workers: Worker[];
   lines: Line[];
   services: Service[];
-  appointments: Appointment[];
-  requests: Omit<Appointment, "items">[];
+  appointments: GroupedAppointment[];
+  requests: Omit<GroupedAppointment, "items">[];
   schedule: { hours: WorkerHours[]; exceptions: Exception[] };
   blocks: number[];
   dayClosed: boolean;
@@ -42,9 +43,13 @@ function gapsBetween(shifts: Shift[], from: number, to: number): Shift[] {
 
 export function AgendaBoard({ day, today, initial, workers, lines, services, appointments, requests, schedule, blocks, dayClosed }: Props) {
   const live = appointments.filter((a) => HOLDS_SLOT.includes(a.status));
-  const dropped = appointments.filter((a) => !HOLDS_SLOT.includes(a.status));
+  const visits = oncePerVisit(live);
+  const dropped = oncePerVisit(appointments.filter((a) => !HOLDS_SLOT.includes(a.status)));
   const [selectedId, setSelectedId] = useState(initial ?? live.find((a) => a.status === "pending")?.id ?? live[0]?.id ?? null);
   const selected = appointments.find((a) => a.id === selectedId);
+  const partnerOf = (a: GroupedAppointment) => appointments.find((o) => o.group_id === a.group_id && o.id !== a.id) ?? null;
+  const busyDuring = (a: GroupedAppointment) => live.filter((o) => o.group_id !== a.group_id && o.starts < a.ends && o.ends > a.starts).map((o) => o.worker_id);
+  const partnerName = (a: GroupedAppointment) => workers.find((w) => w.id === partnerOf(a)?.worker_id)?.name;
   const [ordering, setOrdering] = useState(false);
   const { error: orderError, pending: savingOrder, save: saveOrder } = useSave();
   const detail = useRef<HTMLElement>(null);
@@ -61,7 +66,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
   const from = Math.floor(Math.min(...edges) / HOUR) * HOUR;
   const to = Math.min(DAY_END, Math.ceil(Math.max(...edges) / HOUR) * HOUR);
   const place = (start: number, end: number) => ({ top: (start - from) * PX_PER_MINUTE, height: (end - start) * PX_PER_MINUTE - 3 });
-  const waiting = live.filter((a) => a.status === "pending").length;
+  const waiting = visits.filter((a) => a.status === "pending").length;
 
   return (
     <>
@@ -73,7 +78,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
       )}
       <div className="adm-two ag-two">
         <section className="adm-panel" aria-label="Citas del día">
-          {live.length > 0 && <p className="adm-muted ag-summary">{plural(live.length, "cita", "citas")}{waiting > 0 && ` · ${waiting} por aprobar`} · {formatUsd(sum(live.map((a) => totalUsd(a.items))))} previstos</p>}
+          {live.length > 0 && <p className="adm-muted ag-summary">{plural(visits.length, "cita", "citas")}{waiting > 0 && ` · ${waiting} por aprobar`} · {formatUsd(sum(live.map((a) => totalUsd(a.items))))} previstos</p>}
           {columns.length > 1 && (
             <div className="ag-order">
               <button type="button" className="adm-link-btn" aria-pressed={ordering} onClick={() => setOrdering(!ordering)}>{ordering ? "Listo" : "Cambiar orden"}</button>
@@ -103,8 +108,9 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
                     {gapsBetween(c.shifts, from, to).map(([start, end]) => <span key={start} className="ag-off" style={place(start, end)} />)}
                     {c.shifts.filter(([start, end]) => !c.items.some((a) => a.starts < end && a.ends > start)).map(([start]) => <span key={`b-${start}`} className="ag-free" style={{ top: (start - from) * PX_PER_MINUTE }}>{formatClock(start)}</span>)}
                     {c.items.map((a) => (
-                      <button key={a.id} type="button" className={`ag-item ${a.status} ${a.id === selectedId ? "on" : ""}`} aria-pressed={a.id === selectedId} style={place(a.starts, a.ends)} onClick={() => select(a.id)}>
+                      <button key={a.id} type="button" className={`ag-item ${a.status} ${a.group_id === selected?.group_id ? "on" : ""}`} aria-pressed={a.id === selectedId} style={place(a.starts, a.ends)} onClick={() => select(a.id)}>
                         <strong>{a.client_name}</strong>
+                        {partnerName(a) && <small>Junto con {partnerName(a)}</small>}
                         <small>{formatClock(a.starts)} a {formatClock(a.ends)}</small>
                         <span>{a.items.map((i) => i.name).join(" + ")}</span>
                       </button>
@@ -119,7 +125,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
         </section>
         <aside ref={detail} className="adm-panel" aria-label="Cita seleccionada">
           {selected
-            ? <AppointmentPanel key={`${selected.id}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} workers={workers} lines={lines} services={services} schedule={schedule} blocks={blocks} today={today} dayClosed={dayClosed} />
+            ? <AppointmentPanel key={`${selected.id}-${partnerOf(selected)?.worker_id}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} partner={partnerOf(selected)} workers={workers} lines={lines} services={services} schedule={schedule} blocks={blocks} today={today} busyWorkers={busyDuring(selected)} dayClosed={dayClosed} />
             : <p className="adm-muted">{live.length === 0 ? "Todavía no hay citas para este día." : "Toca una cita para verla."}</p>}
         </aside>
       </div>

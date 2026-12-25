@@ -1,0 +1,49 @@
+import type { BookedItem, GroupedAppointment, PublicService } from "./types";
+
+type Choice = Pick<PublicService, "category" | "is_addon" | "worker_ids">;
+
+export function splitVisit<T extends Choice>(chosen: T[], workerId: string | null): T[][] {
+  const mains = chosen.filter((s) => !s.is_addon);
+  const categories = [...new Set(mains.map((s) => s.category))];
+  if (categories.length < 2) return chosen.length > 0 ? [chosen] : [];
+  const own = workerId && categories.find((c) => mains.every((s) => s.category !== c || s.worker_ids.includes(workerId)));
+  const ordered = own ? [own, ...categories.filter((c) => c !== own)] : categories;
+  return ordered.map((c, i) => chosen.filter((s) => s.category === c || (i === 0 && !categories.includes(s.category))));
+}
+
+export function peopleFor(parts: Choice[][], workerId: string | null, secondWorkerId: string | null = null): string[][] {
+  return parts.map((services, i) => {
+    const wanted = i === 0 ? workerId : secondWorkerId;
+    const able = services[0].worker_ids.filter((id) => services.every((s) => s.worker_ids.includes(id)));
+    return able.filter((id) => (wanted ? id === wanted : i === 0 || id !== workerId));
+  });
+}
+
+export function pickPeople(options: string[][], prefer: (ids: string[]) => string | undefined = ([first]) => first): string[] | null {
+  if (options.length === 0 || options.length > 2) return null;
+  const [first, second] = options;
+  const one = prefer(first);
+  if (!one) return null;
+  if (!second) return [one];
+  const other = prefer(second.filter((id) => id !== one));
+  if (other) return [one, other];
+  const only = prefer(second);
+  const replacement = prefer(first.filter((id) => id !== only));
+  return only && replacement ? [replacement, only] : null;
+}
+
+export const isPossible = (chosen: Choice[], workerId: string | null) => pickPeople(peopleFor(splitVisit(chosen, workerId), workerId)) !== null;
+
+export function keepPossible<T extends Choice>(chosen: T[], workerId: string | null): T[] {
+  const mainsFirst = [...chosen].sort((a, b) => Number(a.is_addon) - Number(b.is_addon));
+  return mainsFirst.reduce<T[]>((kept, s) => (isPossible([...kept, s], workerId) ? [...kept, s] : kept), []);
+}
+
+export const oncePerVisit = <T extends { group_id: string }>(rows: T[]): T[] => rows.filter((row, i) => rows.findIndex((r) => r.group_id === row.group_id) === i);
+
+export const joinNames = (names: string[]) => names.join(" y ");
+
+export function wholeVisit(parts: GroupedAppointment[], nameOf: (workerId: string) => string): { appointment: GroupedAppointment; workerName: string } {
+  const label = (part: GroupedAppointment) => (item: BookedItem) => (parts.length > 1 ? { ...item, name: `${item.name} (${nameOf(part.worker_id)})` } : item);
+  return { appointment: { ...parts[0], items: parts.flatMap((p) => p.items.map(label(p))) }, workerName: joinNames(parts.map((p) => nameOf(p.worker_id))) };
+}

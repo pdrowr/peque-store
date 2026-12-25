@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
 import { book, findOpenDays, manualSchema, moveResult, slotsSchema, type BookingInput, type BookingResult, type SlotsInput, type SlotsResult } from "@/lib/agenda/booking";
-import { getAppointment, getConfig } from "@/lib/agenda/data";
+import { getConfig, getVisit } from "@/lib/agenda/data";
+import { MAX_QUANTITY } from "@/lib/agenda/services";
 import type { AppointmentStatus } from "@/lib/agenda/types";
 import { ensureDay } from "@/lib/salon/data";
 import { isDay, today } from "@/lib/salon/dates";
@@ -49,7 +50,9 @@ export async function createAppointment(input: BookingInput): Promise<BookingRes
 
 async function changeStatus(id: string, from: AppointmentStatus[], to: AppointmentStatus): Promise<SalonResult> {
   return mutate(uuid, id, async (supabase, rowId) => {
-    const { error, count } = await supabase.from("agenda_appointments").update({ status: to }, { count: "exact" }).eq("id", rowId).in("status", from);
+    const { data } = await supabase.from("agenda_appointments").select("group_id").eq("id", rowId).maybeSingle();
+    if (!data) return notFound;
+    const { error, count } = await supabase.from("agenda_appointments").update({ status: to }, { count: "exact" }).eq("group_id", data.group_id).in("status", from);
     return error ? { error } : count ? undefined : notFound;
   });
 }
@@ -74,19 +77,30 @@ export async function moveAppointment(input: z.input<typeof moveSchema>) {
   );
 }
 
+const servicesSchema = z.object({
+  id: uuid,
+  items: z.array(z.object({ service_id: uuid, worker_id: uuid, quantity: z.number().int().min(1).max(MAX_QUANTITY) })).min(1, "Elige al menos un servicio").max(20, "Elige máximo 20 servicios"),
+});
+
+export async function saveAppointmentServices(input: z.input<typeof servicesSchema>) {
+  return mutate(servicesSchema, input, async (supabase, data) => moveResult((await supabase.rpc("agenda_set_services", { p_id: data.id, p_items: data.items })).error));
+}
+
 const completeSchema = z.object({ id: uuid, method: z.enum(METHOD_KEYS), is_credit: z.boolean() });
 
 export async function completeAppointment(input: z.input<typeof completeSchema>) {
   return mutate(completeSchema, input, async (supabase, data) => {
-    const appointment = await getAppointment(supabase, data.id);
-    if (!appointment) return notFound;
+    const visit = await getVisit(supabase, data.id);
+    if (visit.length === 0) return notFound;
+    const [appointment] = visit;
+    const items = visit.flatMap((part) => part.items);
     if (appointment.day > today()) throw new Error("Podrás pasarla al Diario el día de la cita.");
     const { rate } = await ensureDay(supabase, appointment.day);
     const byLine = new Map<string, number>();
-    for (const item of appointment.items) byLine.set(item.line_id, cents((byLine.get(item.line_id) ?? 0) + item.price_usd));
+    for (const item of items) byLine.set(item.line_id, cents((byLine.get(item.line_id) ?? 0) + item.price_usd));
     return supabase.rpc("agenda_complete", {
       p_id: data.id,
-      p_description: `${appointment.client_name} · ${appointment.items.map((i) => i.name).join(" + ")}`.slice(0, 160),
+      p_description: `${appointment.client_name} · ${items.map((i) => i.name).join(" + ")}`.slice(0, 160),
       p_charges: [...byLine].map(([line_id, usd]) => ({ line_id, method: data.method, amount: fromUsd(usd, data.method, rate) })),
       p_is_credit: data.is_credit,
     });

@@ -7,6 +7,7 @@ import { lacksMain, MAX_QUANTITY } from "./services";
 import { leastBusy, workersByStart } from "./slots";
 import { earliestStart } from "./time";
 import type { OpenDay } from "./types";
+import { peopleFor, pickPeople, splitVisit } from "./visit";
 
 export const TAKEN = "Esa hora ya no está libre. Elige otra.";
 const OVERLAP_CODE = "23P01";
@@ -15,10 +16,10 @@ const RAISED_CODE = "P0001";
 
 export class BookingError extends Error {}
 
-const selection = { workerId: z.string().uuid().nullable(), serviceIds: z.array(z.string().uuid()).min(1, "Elige al menos un servicio").max(20, "Elige máximo 20 servicios").refine((ids) => new Set(ids).size === ids.length) };
+const selection = { workerId: z.string().uuid().nullable(), secondWorkerId: z.string().uuid().nullable().default(null), serviceIds: z.array(z.string().uuid()).min(1, "Elige al menos un servicio").max(20, "Elige máximo 20 servicios").refine((ids) => new Set(ids).size === ids.length) };
 
 export const slotsSchema = z.object(selection);
-export type SlotsInput = z.infer<typeof slotsSchema>;
+export type SlotsInput = z.input<typeof slotsSchema>;
 
 const base = {
   ...selection,
@@ -40,24 +41,32 @@ export const manualSchema = z.object({ ...base, phone: optionalPhone });
 export type BookingInput = z.input<typeof requestSchema>;
 
 export type SlotsResult = { ok: true; days: OpenDay[] } | { ok: false; error: string };
-export type BookingResult = { ok: true; id: string; workerName: string } | { ok: false; error: string };
+export type BookingResult = { ok: true; id: string; workerNames: string[] } | { ok: false; error: string };
 
 type Options = { bySalon: boolean };
 
-async function loadSlots(supabase: SupabaseClient, { workerId, serviceIds }: SlotsInput, { bySalon }: Options, onlyDay?: string) {
+async function loadSlots(supabase: SupabaseClient, { workerId, secondWorkerId = null, serviceIds }: SlotsInput, { bySalon }: Options, onlyDay?: string) {
   const [config, offer] = await Promise.all([getConfig(supabase), getOffer(supabase)]);
   if (!config.enabled && !bySalon) throw new BookingError("Por ahora no estamos recibiendo reservas.");
   const services = offer.services.filter((s) => serviceIds.includes(s.id));
   if (services.length !== serviceIds.length) throw new BookingError("Uno de los servicios ya no está disponible.");
   if (!bySalon && lacksMain(services, offer.services.filter((s) => !workerId || s.worker_ids.includes(workerId)))) throw new BookingError("Elige al menos un servicio principal.");
-  const workerIds = offer.workers.map((w) => w.id).filter((id) => (!workerId || id === workerId) && services.every((s) => s.worker_ids.includes(id)));
+  const ordered = serviceIds.map((id) => services.find((s) => s.id === id)!);
+  const parts = splitVisit(ordered, workerId);
+  const people = peopleFor(parts, workerId, secondWorkerId);
+  if (!pickPeople(people)) throw new BookingError("Nadie puede hacer juntos esos servicios. Cambia tu selección.");
 
   const first = today();
   const all = Array.from({ length: config.horizon_days + 1 }, (_, i) => addDays(first, i));
   const days = onlyDay ? all.filter((d) => d === onlyDay) : all;
   const [schedule, busy] = await Promise.all([getSchedule(supabase, first), getBusy(supabase, first, all.at(-1)!)]);
-  const slots = days.map((day) => ({ day, byStart: workersByStart({ ...schedule, day, workerIds, busy, minutes: offer.minutes, earliest: earliestStart(day, bySalon ? 0 : config.lead_hours) }) }));
-  return { slots, busy, workers: offer.workers };
+  const slots = days.map((day) => {
+    const earliest = earliestStart(day, bySalon ? 0 : config.lead_hours);
+    const free = people.map((workerIds) => workersByStart({ ...schedule, day, workerIds, busy, minutes: offer.minutes, earliest }));
+    const byStart = new Map([...free[0].keys()].map((start) => [start, free.map((f) => f.get(start) ?? [])]));
+    return { day, byStart: new Map([...byStart].filter(([, options]) => pickPeople(options))) };
+  });
+  return { slots, busy, parts, workers: offer.workers };
 }
 
 export async function findOpenDays(supabase: SupabaseClient, input: SlotsInput, options: Options): Promise<SlotsResult> {
@@ -66,23 +75,26 @@ export async function findOpenDays(supabase: SupabaseClient, input: SlotsInput, 
 }
 
 export async function book(supabase: SupabaseClient, input: z.output<typeof manualSchema>, options: Options): Promise<BookingResult> {
-  const { slots, busy, workers } = await loadSlots(supabase, input, options, input.day);
-  const workerId = leastBusy(slots[0]?.byStart.get(input.starts) ?? [], input.day, busy);
-  if (!workerId) return { ok: false, error: TAKEN };
+  const { slots, busy, parts, workers } = await loadSlots(supabase, input, options, input.day);
+  const chosen = pickPeople(slots[0]?.byStart.get(input.starts) ?? [], (ids) => leastBusy(ids, input.day, busy));
+  if (!chosen) return { ok: false, error: TAKEN };
+  const [serviceIds, secondServiceIds = []] = parts.map((services) => services.map((s) => s.id));
   const { data, error } = await supabase.rpc("agenda_book", {
-    p_worker: workerId,
+    p_worker: chosen[0],
     p_day: input.day,
     p_starts: input.starts,
-    p_services: input.serviceIds,
+    p_services: serviceIds,
     p_quantities: input.quantities,
     p_name: input.name,
     p_phone: input.phone,
     p_status: options.bySalon ? "confirmed" : "pending",
+    p_second_worker: chosen[1] ?? null,
+    p_second_services: secondServiceIds,
   });
   if (error?.code === OVERLAP_CODE) return { ok: false, error: TAKEN };
   if (error?.code === RAISED_CODE) return { ok: false, error: error.message };
   if (error) throw new Error(error.message);
-  return { ok: true, id: data as string, workerName: workers.find((w) => w.id === workerId)!.name };
+  return { ok: true, id: data as string, workerNames: chosen.map((id) => workers.find((w) => w.id === id)!.name) };
 }
 
 export function moveResult(error: { code?: string; message: string } | null) {
