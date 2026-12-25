@@ -3,6 +3,7 @@ import { z } from "zod";
 import { addDays, isDay, today } from "@/lib/salon/dates";
 import { getBusy, getConfig, getOffer, getSchedule } from "./data";
 import { normalizePhone } from "./messages";
+import { lacksMain, MAX_QUANTITY } from "./services";
 import { leastBusy, workersByStart } from "./slots";
 import { earliestStart } from "./time";
 import type { OpenDay } from "./types";
@@ -14,13 +15,14 @@ const RAISED_CODE = "P0001";
 
 export class BookingError extends Error {}
 
-const selection = { workerId: z.string().uuid().nullable(), serviceIds: z.array(z.string().uuid()).min(1, "Elige al menos un servicio").max(8).refine((ids) => new Set(ids).size === ids.length) };
+const selection = { workerId: z.string().uuid().nullable(), serviceIds: z.array(z.string().uuid()).min(1, "Elige al menos un servicio").max(20, "Elige máximo 20 servicios").refine((ids) => new Set(ids).size === ids.length) };
 
 export const slotsSchema = z.object(selection);
 export type SlotsInput = z.infer<typeof slotsSchema>;
 
 const base = {
   ...selection,
+  quantities: z.record(z.string().uuid(), z.number().int().min(1).max(MAX_QUANTITY)).default({}),
   day: z.string().refine(isDay, "Fecha inválida"),
   starts: z.number().int().min(0).max(1439),
   name: z.string().trim().min(2, "Escribe el nombre").max(80),
@@ -47,6 +49,7 @@ async function loadSlots(supabase: SupabaseClient, { workerId, serviceIds }: Slo
   if (!config.enabled && !bySalon) throw new BookingError("Por ahora no estamos recibiendo reservas.");
   const services = offer.services.filter((s) => serviceIds.includes(s.id));
   if (services.length !== serviceIds.length) throw new BookingError("Uno de los servicios ya no está disponible.");
+  if (!bySalon && lacksMain(services, offer.services.filter((s) => !workerId || s.worker_ids.includes(workerId)))) throw new BookingError("Elige al menos un servicio principal.");
   const workerIds = offer.workers.map((w) => w.id).filter((id) => (!workerId || id === workerId) && services.every((s) => s.worker_ids.includes(id)));
 
   const first = today();
@@ -71,6 +74,7 @@ export async function book(supabase: SupabaseClient, input: z.output<typeof manu
     p_day: input.day,
     p_starts: input.starts,
     p_services: input.serviceIds,
+    p_quantities: input.quantities,
     p_name: input.name,
     p_phone: input.phone,
     p_status: options.bySalon ? "confirmed" : "pending",

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { BookingInput, BookingResult, SlotsInput, SlotsResult } from "@/lib/agenda/booking";
 import type { Offer } from "@/lib/agenda/data";
 import { formatPhone, normalizePhone, requestMessage, totalUsd, whatsappLink } from "@/lib/agenda/messages";
+import { lacksMain, MAX_QUANTITY, quantityOf, toItems, type Quantities } from "@/lib/agenda/services";
 import { formatClock, formatDuration } from "@/lib/agenda/time";
 import type { OpenDay } from "@/lib/agenda/types";
 import { longDay } from "@/lib/salon/dates";
@@ -32,6 +33,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
   const [step, setStep] = useState(1);
   const [workerId, setWorkerId] = useState<string | null | undefined>(undefined);
   const [serviceIds, setServiceIds] = useState<string[]>([]);
+  const [quantities, setQuantities] = useState<Quantities>({});
   const [days, setDays] = useState<OpenDay[] | null>(null);
   const [day, setDay] = useState<string | null>(null);
   const [starts, setStarts] = useState<number | null>(null);
@@ -47,8 +49,16 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
   const worker = offer.workers.find((w) => w.id === workerId);
   const chosen = offer.services.filter((s) => serviceIds.includes(s.id));
   const { minutes } = offer;
-  const total = totalUsd(chosen);
+  const items = toItems(chosen, quantities);
+  const total = totalUsd(items);
   const available = offer.services.filter((s) => !workerId || s.worker_ids.includes(workerId));
+  const mains = available.filter((s) => !s.is_addon);
+  const addons = available.filter((s) => s.is_addon);
+  const missingMain = !bySalon && lacksMain(chosen, available);
+  const groups = [
+    ...[...new Set(mains.map((s) => s.category))].map((category) => ({ title: category, hint: null, services: mains.filter((s) => s.category === category) })),
+    ...(addons.length > 0 ? [{ title: "Adicionales", hint: mains.length > 0 ? "Súmalos a tu servicio principal." : null, services: addons }] : []),
+  ];
   const together = (ids: string[]) => Boolean(workerId) || offer.workers.some((w) => ids.every((id) => offer.services.find((s) => s.id === id)?.worker_ids.includes(w.id)));
   const withWho = worker ? `Con ${worker.name}` : "Con cualquiera";
   const categoriesOf = (id: string) => [...new Set(offer.services.filter((s) => s.worker_ids.includes(id)).map((s) => s.category))].join(" y ");
@@ -59,6 +69,8 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
     setStep(2);
   };
   const toggleService = (id: string) => setServiceIds((ids) => (ids.includes(id) ? ids.filter((s) => s !== id) : [...ids, id]));
+
+  const setQuantity = (id: string, quantity: number) => setQuantities((all) => ({ ...all, [id]: quantity }));
 
   const loadSlots = (message: string | null = null) =>
     start(async () => {
@@ -76,7 +88,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
     if (!(bySalon && phone.trim() === "") && !normalizePhone(phone)) { setError("Revisa el número de WhatsApp. Ejemplo: 0412 000 0000"); return; }
     start(async () => {
       setError(null);
-      const result = await book({ workerId: workerId ?? null, serviceIds, day: day!, starts: starts!, name, phone }).catch(() => ({ ok: false, error: OFFLINE }) as const);
+      const result = await book({ workerId: workerId ?? null, serviceIds, quantities: Object.fromEntries(chosen.filter((s) => s.per_unit).map((s) => [s.id, quantityOf(s, quantities)])), day: day!, starts: starts!, name, phone }).catch(() => ({ ok: false, error: OFFLINE }) as const);
       if (result.ok) {
         if (bySalon) router.push(`/admin/salon/agenda?dia=${day}&cita=${result.id}`);
         else setBooked(result.workerName);
@@ -87,7 +99,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
     });
   };
 
-  const restart = () => { setStep(1); setWorkerId(undefined); setServiceIds([]); setDays(null); setDay(null); setStarts(null); setBooked(null); setError(null); };
+  const restart = () => { setStep(1); setWorkerId(undefined); setServiceIds([]); setQuantities({}); setDays(null); setDay(null); setStarts(null); setBooked(null); setError(null); };
   const back = () => { setError(null); setStep(step - 1); };
   const when = day && starts !== null ? `${longDay(day)}, ${formatClock(starts)}` : "";
 
@@ -102,12 +114,12 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
         <section className="bk-card">
           <strong className="ag-cap">{when}</strong>
           <p>Con {booked} · {formatDuration(minutes)}</p>
-          <ul>{chosen.map((s) => <li key={s.id}><span>{s.name}</span><span>{formatUsd(s.price_usd)}</span></li>)}</ul>
+          <ul>{items.map((i) => <li key={i.id}><span>{i.name}</span><span>{formatUsd(i.price_usd)}</span></li>)}</ul>
           <div className="bk-total"><span>Total</span><strong>{formatUsd(total)}</strong></div>
         </section>
         {salonPhone && (
           <div className="bk-notify">
-            <a className="btn-primary wa big" target="_blank" rel="noreferrer" href={whatsappLink(salonPhone, requestMessage({ client_name: name, day: day!, starts: starts!, items: chosen }, booked))}>Avisar al salón por WhatsApp</a>
+            <a className="btn-primary wa big" target="_blank" rel="noreferrer" href={whatsappLink(salonPhone, requestMessage({ client_name: name, day: day!, starts: starts!, items }, booked))}>Avisar al salón por WhatsApp</a>
             <p className="bk-hint">Así la ven más rápido. Tu solicitud ya quedó guardada aunque no escribas.</p>
           </div>
         )}
@@ -116,7 +128,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
     );
   }
 
-  const canContinue = step === 2 ? chosen.length > 0 : step === 3 ? starts !== null : true;
+  const canContinue = step === 2 ? chosen.length > 0 && !missingMain : step === 3 ? starts !== null : true;
   const next = () => { if (step === 2) loadSlots(); else if (step === 3) { setError(null); setStep(4); } else submit(); };
   const nextLabel = step === 2 ? (pending ? "Buscando horas…" : "Elegir día y hora") : step === 3 ? "Continuar" : pending ? "Guardando…" : bySalon ? "Agendar cita" : "Pedir cita";
 
@@ -151,19 +163,31 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
           <>
             <h1 ref={top} tabIndex={-1}>{bySalon ? "¿Qué se va a hacer?" : "¿Qué te vas a hacer?"}</h1>
             <p className="bk-sub">Puedes elegir varios. {withWho}.</p>
-            {[...new Set(available.map((s) => s.category))].map((category) => (
-              <section key={category} className="bk-group">
-                <h2>{category}</h2>
+            {groups.map(({ title, hint, services }) => (
+              <section key={title} className="bk-group">
+                <h2>{title}</h2>
+                {hint && <p className="bk-hint bk-group-hint">{hint}</p>}
                 <div className="bk-services">
-                  {available.filter((s) => s.category === category).map((s) => {
+                  {services.map((s) => {
                     const on = serviceIds.includes(s.id);
                     const blocked = !on && !together([...serviceIds, s.id]);
+                    const quantity = quantityOf(s, quantities);
                     return (
-                      <button key={s.id} type="button" className={on ? "on" : ""} aria-pressed={on} disabled={blocked} onClick={() => toggleService(s.id)}>
-                        <span className="bk-box">{on && <Check />}</span>
-                        <span><strong>{s.name}</strong>{blocked && <small>Nadie lo hace junto con lo que elegiste</small>}</span>
-                        <span className="bk-price">{formatUsd(s.price_usd)}</span>
-                      </button>
+                      <div key={s.id} className={on ? "bk-service on" : "bk-service"}>
+                        <button type="button" className="bk-toggle" aria-pressed={on} disabled={blocked} onClick={() => toggleService(s.id)}>
+                          <span className="bk-box">{on && <Check />}</span>
+                          <span><strong>{s.name}</strong>{blocked && <small>Nadie lo hace junto con lo que elegiste</small>}</span>
+                          <span className="bk-price">{formatUsd(s.price_usd)}{s.per_unit && " c/u"}</span>
+                        </button>
+                        {on && s.per_unit && (
+                          <div className="bk-quantity" role="group" aria-label={`Cantidad de ${s.name}`}>
+                            <span>¿Cuántas?</span>
+                            <button type="button" aria-label="Quitar una" disabled={quantity <= 1} onClick={() => setQuantity(s.id, quantity - 1)}>−</button>
+                            <output aria-live="polite">{quantity}</output>
+                            <button type="button" aria-label="Agregar una" disabled={quantity >= MAX_QUANTITY} onClick={() => setQuantity(s.id, quantity + 1)}>+</button>
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
@@ -185,7 +209,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
             <section className="bk-card">
               <strong className="ag-cap">{when}</strong>
               <p>{withWho} · {formatDuration(minutes)}</p>
-              <ul>{chosen.map((s) => <li key={s.id}><span>{s.name}</span><span>{formatUsd(s.price_usd)}</span></li>)}</ul>
+              <ul>{items.map((i) => <li key={i.id}><span>{i.name}</span><span>{formatUsd(i.price_usd)}</span></li>)}</ul>
               <div className="bk-total"><span>Total</span><strong>{formatUsd(total)}</strong></div>
               {rate && <small className="bk-ves">{formatVes(total * rate)} a la tasa de hoy</small>}
             </section>
@@ -198,7 +222,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, findSlots, book }: 
       </main>
       {step > 1 && (
         <footer className="bk-foot">
-          {chosen.length > 0 && <span><strong>{formatUsd(total)}</strong><small>{chosen.length} {chosen.length === 1 ? "servicio" : "servicios"} · {formatDuration(minutes)}</small></span>}
+          {chosen.length > 0 && <span><strong>{formatUsd(total)}</strong><small>{missingMain ? "Falta elegir un servicio principal" : `${chosen.length} ${chosen.length === 1 ? "servicio" : "servicios"} · ${formatDuration(minutes)}`}</small></span>}
           <button type={step === LAST_STEP ? "submit" : "button"} form={step === LAST_STEP ? "bk-form" : undefined} className="btn-primary ok" disabled={!canContinue || pending} onClick={step === LAST_STEP ? undefined : next}>{nextLabel}</button>
         </footer>
       )}

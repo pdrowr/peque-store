@@ -99,12 +99,14 @@ const serviceSchema = z.object({
   category: z.string().trim().min(1, "Elige el tipo").max(40),
   price_usd: z.number({ message: "Escribe un precio válido" }).positive("El precio debe ser mayor a cero").max(99_999).transform(cents),
   active: z.boolean(),
+  is_addon: z.boolean(),
+  per_unit: z.boolean(),
   line_ids: z.array(uuid).min(1, "Elige quién lo hace"),
 });
 
 export async function saveService(input: z.input<typeof serviceSchema>) {
   return mutate(serviceSchema, input, async (supabase, data) =>
-    supabase.rpc("agenda_save_service", { p_id: data.id, p_name: data.name, p_category: data.category, p_minutes: (await getConfig(supabase)).visit_minutes, p_price_usd: data.price_usd, p_active: data.active, p_lines: data.line_ids })
+    supabase.rpc("agenda_save_service", { p_id: data.id, p_name: data.name, p_category: data.category, p_minutes: (await getConfig(supabase)).visit_minutes, p_price_usd: data.price_usd, p_active: data.active, p_lines: data.line_ids, p_is_addon: data.is_addon, p_per_unit: data.per_unit })
   );
 }
 

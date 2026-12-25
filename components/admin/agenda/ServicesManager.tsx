@@ -16,6 +16,8 @@ function ServiceForm({ team, service, onDone }: { team: TeamMember[]; service?: 
   const [name, setName] = useState(service?.name ?? "");
   const [category, setCategory] = useState(service?.category ?? CATEGORIES[0]);
   const [price, setPrice] = useState(service ? amountToInput(service.price_usd) : "");
+  const [isAddon, setIsAddon] = useState(service?.is_addon ?? false);
+  const [perUnit, setPerUnit] = useState(service?.per_unit ?? false);
   const [lineIds, setLineIds] = useState<string[]>(() => service?.line_ids.filter((id) => team.some((t) => t.lines.some((l) => l.id === id))) ?? []);
   const { error, setError, pending, save } = useSave();
 
@@ -28,7 +30,7 @@ function ServiceForm({ team, service, onDone }: { team: TeamMember[]; service?: 
     event.preventDefault();
     const usd = parseAmount(price);
     if (!usd) { setError("Escribe el precio en dólares, por ejemplo 15 o 15,50"); return; }
-    save(() => saveService({ id: service?.id ?? null, name, category, price_usd: usd, active: service?.active ?? true, line_ids: lineIds }), onDone);
+    save(() => saveService({ id: service?.id ?? null, name, category, price_usd: usd, is_addon: isAddon, per_unit: perUnit, active: service?.active ?? true, line_ids: lineIds }), onDone);
   };
 
   return (
@@ -36,8 +38,10 @@ function ServiceForm({ team, service, onDone }: { team: TeamMember[]; service?: 
       <div className="ag-grid">
         <label className="ag-field wide"><span className="ag-label">Servicio</span><input className="adm-input" required maxLength={60} placeholder="Semipermanente" value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label className="ag-field"><span className="ag-label">Tipo</span><select className="adm-input" value={category} onChange={(e) => setCategory(e.target.value)}>{[...new Set([...CATEGORIES, category])].map((c) => <option key={c}>{c}</option>)}</select></label>
-        <div className="ag-field"><span className="ag-label">Precio</span><AmountInput label="Precio en dólares" symbol="$" value={price} onChange={setPrice} /></div>
+        <label className="ag-field"><span className="ag-label">Se ofrece como</span><select className="adm-input" value={isAddon ? "addon" : "main"} onChange={(e) => setIsAddon(e.target.value === "addon")}><option value="main">Principal</option><option value="addon">Adicional</option></select></label>
+        <div className="ag-field"><span className="ag-label">{perUnit ? "Precio por unidad" : "Precio"}</span><AmountInput label="Precio en dólares" symbol="$" value={price} onChange={setPrice} /></div>
       </div>
+      <label className="adm-check"><input type="checkbox" checked={perUnit} onChange={(e) => setPerUnit(e.target.checked)} /> Se cobra por unidad: la clienta elige la cantidad</label>
       <fieldset className="ag-who">
         <legend className="ag-label">Quién lo hace</legend>
         {team.map((member) => {
@@ -68,8 +72,8 @@ function ServiceRow({ team, service }: { team: TeamMember[]; service: Service })
   const names = team.filter((t) => t.lines.some((l) => service.line_ids.includes(l.id))).map((t) => t.name);
   return (
     <li className={service.active ? "" : "adm-row-off"}>
-      <span className="sal-item"><strong>{service.name}</strong><small className="adm-muted">{names.length > 0 ? names.join(", ") : "Nadie lo hace: no se puede reservar"}</small>{error && <span className="fld-err">{error}</span>}</span>
-      <strong>{formatUsd(service.price_usd)}</strong>
+      <span className="sal-item"><strong>{service.name}</strong><small className="adm-muted">{service.is_addon && "Adicional · "}{names.length > 0 ? names.join(", ") : "Nadie lo hace: no se puede reservar"}</small>{error && <span className="fld-err">{error}</span>}</span>
+      <strong>{formatUsd(service.price_usd)}{service.per_unit && " c/u"}</strong>
       <span className="adm-row-actions">
         <button type="button" className="btn-mini ghost" aria-label={`Editar ${service.name}`} onClick={() => setEditing(true)}>Editar</button>
         <button type="button" className="btn-mini ghost" disabled={pending || service.line_ids.length === 0} onClick={() => save(() => saveService({ ...service, active: !service.active }))}>{service.active ? "Ocultar" : "Mostrar"}</button>
@@ -90,7 +94,7 @@ export function ServicesManager({ team, services }: { team: TeamMember[]; servic
       {categories.map((category) => (
         <section key={category} className="adm-panel">
           <h2>{category}</h2>
-          <ul className="adm-list sal-gap">{services.filter((s) => s.category === category).map((s) => <ServiceRow key={s.id} team={team} service={s} />)}</ul>
+          <ul className="adm-list sal-gap">{services.filter((s) => s.category === category).sort((a, b) => Number(a.is_addon) - Number(b.is_addon)).map((s) => <ServiceRow key={s.id} team={team} service={s} />)}</ul>
         </section>
       ))}
     </div>

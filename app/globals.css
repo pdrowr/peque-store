@@ -688,17 +688,23 @@ span.ag-block{display:inline-flex;align-items:center;padding-right:2px;}
 .bk-back{padding:12px 12px 12px 0;font-size:14px;font-weight:600;color:var(--accent-deep);}
 .bk-list{display:flex;flex-direction:column;gap:10px;}
 .bk-worker{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1.5px solid var(--line);border-radius:18px;background:var(--paper);text-align:left;}
-.bk-worker>span:last-child,.bk-services button>span:nth-child(2){display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;}
+.bk-worker>span:last-child,.bk-toggle>span:nth-child(2){display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;}
 .bk-worker strong{font-size:16px;font-weight:600;}
 .bk-worker small,.bk-services small{font-size:13px;color:var(--ink-2);}
 .bk-worker.on{border-color:var(--accent);background:var(--accent-soft);}
 .bk-initial{flex:0 0 48px;height:48px;border-radius:50%;background:var(--accent-soft);color:var(--accent-deep);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;}
 .bk-group{margin-bottom:18px;}
 .bk-services{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--paper);}
-.bk-services button{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 16px;border-bottom:1px solid var(--line);text-align:left;}
-.bk-services button:last-child{border-bottom:none;}
-.bk-services button.on{background:var(--accent-soft);}
-.bk-services button:disabled{opacity:.5;cursor:not-allowed;}
+.bk-service+.bk-service{border-top:1px solid var(--line);}
+.bk-service.on{background:var(--accent-soft);}
+.bk-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 16px;text-align:left;}
+.bk-toggle:disabled{opacity:.5;cursor:not-allowed;}
+.bk-quantity{display:flex;align-items:center;gap:8px;padding:0 16px 12px 52px;font-size:14px;}
+.bk-quantity span{margin-right:auto;}
+.bk-quantity button{width:44px;height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);font-size:20px;font-weight:600;}
+.bk-quantity button:disabled{opacity:.4;cursor:not-allowed;}
+.bk-quantity output{min-width:32px;text-align:center;font-size:17px;font-weight:700;}
+.bk-group-hint{margin-bottom:8px;}
 .bk-services strong{font-size:15px;font-weight:500;}
 .bk-services .bk-price{font-size:15px;font-weight:600;}
 .bk-box{flex:0 0 24px;height:24px;border-radius:8px;border:1.5px solid #C9C5D6;color:#fff;display:flex;align-items:center;justify-content:center;}

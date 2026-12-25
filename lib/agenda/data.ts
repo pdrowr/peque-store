@@ -20,7 +20,7 @@ export async function getConfig(supabase: SupabaseClient): Promise<AgendaConfig>
 
 export async function getServices(supabase: SupabaseClient): Promise<Service[]> {
   const [services, links] = await Promise.all([
-    supabase.from("agenda_services").select("id, name, category, minutes, price_usd, active").order("category").order("name"),
+    supabase.from("agenda_services").select("id, name, category, minutes, price_usd, active, is_addon, per_unit").order("category").order("name"),
     supabase.from("agenda_service_lines").select("service_id, line_id"),
   ]);
   const lines = unwrap<{ service_id: string; line_id: string }[]>(links);
@@ -89,8 +89,8 @@ export async function getOffer(supabase: SupabaseClient): Promise<Offer> {
   const lines = unwrap<Pick<Line, "id" | "worker_id">[]>(linesResult);
   const offered = services
     .filter((s) => s.active)
-    .map(({ id, name, category, price_usd, line_ids }) => ({
-      id, name, category, price_usd,
+    .map(({ id, name, category, price_usd, is_addon, per_unit, line_ids }) => ({
+      id, name, category, price_usd, is_addon, per_unit,
       worker_ids: workers.filter((w) => lines.some((l) => l.worker_id === w.id && line_ids.includes(l.id))).map((w) => w.id),
     }))
     .filter((s) => s.worker_ids.length > 0);
