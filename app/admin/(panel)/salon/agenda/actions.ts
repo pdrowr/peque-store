@@ -152,7 +152,7 @@ export async function deleteException(id: string) {
   });
 }
 
-const configSchema = z.object({ enabled: z.boolean(), lead_hours: z.number().int().min(0).max(168), horizon_days: z.number().int().min(1).max(90) });
+const configSchema = z.object({ enabled: z.boolean(), lead_hours: z.number().int().min(0).max(168), horizon_days: z.number().int().min(1).max(90), feet_worker_id: uuid.nullable() });
 
 export async function saveConfig(input: z.input<typeof configSchema>) {
   return mutate(configSchema, input, async (supabase, data) => supabase.from("agenda_config").update(data).eq("id", true));

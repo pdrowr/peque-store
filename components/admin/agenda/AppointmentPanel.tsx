@@ -8,7 +8,7 @@ import { appointmentMessage, formatPhone, totalUsd, whatsappLink } from "@/lib/a
 import { blocksLabel, shiftsFor, startsOf } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
 import type { AppointmentStatus, Exception, GroupedAppointment, Service, WorkerHours } from "@/lib/agenda/types";
-import { wholeVisit } from "@/lib/agenda/visit";
+import { FEET, wholeVisit } from "@/lib/agenda/visit";
 import { formatUsd } from "@/lib/salon/money";
 import { DEFAULT_METHOD, type Line, type Method, type Worker } from "@/lib/salon/types";
 import type { SalonResult } from "@/lib/salon/mutate";
@@ -50,6 +50,7 @@ export function AppointmentPanel({ appointment, partner, workers, lines, service
   const offeredBy = (id: string) => (day ? startsOf(shiftsFor(id, day, schedule)) : []);
   const times = [...new Set([...blocks, appointment.starts])].sort((a, b) => a - b);
   const outside = moved ? [workerId, ...(partner ? [partner.worker_id] : [])].filter((id) => !offeredBy(id).includes(starts)) : [];
+  const feetPerson = [appointment, ...(partner ? [partner] : [])].find((p) => p.items.some((i) => services.find((s) => s.id === i.service_id)?.category === FEET));
   const canDo = (worker: Worker) => worker.active && items.every((i) => services.find((s) => s.id === i.service_id)?.line_ids.some((l) => lines.find((line) => line.id === l)?.worker_id === worker.id));
   const linkFor = (next: AppointmentStatus) => (client_phone ? whatsappLink(client_phone, appointmentMessage({ ...visit.appointment, status: next }, visit.workerName)) : null);
 
@@ -120,6 +121,8 @@ export function AppointmentPanel({ appointment, partner, workers, lines, service
       )}
 
       {error && <p className="fld-err" role="alert">{error}</p>}
+
+      {status === "pending" && !moved && feetPerson && <p className="adm-muted">Los pies están asignados a {nameOf(feetPerson.worker_id)}. Si los hará otra persona, cámbialo en «Editar servicios» antes de aprobar.</p>}
 
       {status === "pending" && !moved && (
         <button type="button" className="btn-primary ok" disabled={pending} onClick={() => saveAndNotify(() => approveAppointment(id), "confirmed")}>{client_phone ? "Aprobar y avisar por WhatsApp" : "Aprobar"}</button>

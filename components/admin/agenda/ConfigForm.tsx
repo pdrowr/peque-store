@@ -7,7 +7,7 @@ import { useSave } from "../salon/useSave";
 const LEADS = [[0, "Sin anticipación"], [2, "2 horas antes"], [4, "4 horas antes"], [24, "1 día antes"], [48, "2 días antes"]] as const;
 const HORIZONS = [[7, "7 días"], [15, "15 días"], [30, "30 días"], [60, "60 días"]] as const;
 
-export function ConfigForm({ config }: { config: AgendaConfig }) {
+export function ConfigForm({ config, team }: { config: AgendaConfig; team: { id: string; name: string }[] }) {
   const { error, pending, save } = useSave();
   const update = (patch: Partial<AgendaConfig>) => save(() => saveConfig({ ...config, ...patch }));
   return (
@@ -25,6 +25,13 @@ export function ConfigForm({ config }: { config: AgendaConfig }) {
           {HORIZONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
+      <label className="ag-field"><span className="ag-label">Los pies se asignan a</span>
+        <select className="adm-input" value={config.feet_worker_id ?? ""} disabled={pending} onChange={(e) => update({ feet_worker_id: e.target.value || null })}>
+          <option value="">Nadie fijo</option>
+          {team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>
+      </label>
+      <p className="adm-muted">Puedes cambiarla en cada cita antes de aprobarla.</p>
       {error && <p className="fld-err">{error}</p>}
     </section>
   );

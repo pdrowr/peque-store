@@ -1,6 +1,6 @@
 export type Shift = [start: number, end: number];
 
-export type AgendaConfig = { enabled: boolean; lead_hours: number; horizon_days: number; blocks: number[]; visit_minutes: number };
+export type AgendaConfig = { enabled: boolean; lead_hours: number; horizon_days: number; blocks: number[]; visit_minutes: number; feet_worker_id: string | null };
 export type Service = { id: string; name: string; category: string; minutes: number; price_usd: number; active: boolean; is_addon: boolean; per_unit: boolean; line_ids: string[] };
 export type WorkerHours = { worker_id: string; weekday: number; shifts: Shift[] };
 export type Exception = { id: string; day: string; worker_id: string | null; shifts: Shift[] };

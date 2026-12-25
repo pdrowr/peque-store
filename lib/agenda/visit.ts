@@ -1,5 +1,7 @@
 import type { BookedItem, GroupedAppointment, PublicService } from "./types";
 
+export const FEET = "Pies";
+
 type Choice = Pick<PublicService, "category" | "is_addon" | "worker_ids">;
 
 export function splitVisit<T extends Choice>(chosen: T[], workerId: string | null): T[][] {
@@ -32,11 +34,23 @@ export function pickPeople(options: string[][], prefer: (ids: string[]) => strin
   return only && replacement ? [replacement, only] : null;
 }
 
-export const isPossible = (chosen: Choice[], workerId: string | null) => pickPeople(peopleFor(splitVisit(chosen, workerId), workerId)) !== null;
+export const isFeet = (part: Choice[]) => part.some((s) => !s.is_addon && s.category === FEET);
 
-export function keepPossible<T extends Choice>(chosen: T[], workerId: string | null): T[] {
+export function planVisit<T extends Choice>(chosen: T[], workerId: string | null, feetWorkerId: string | null): { parts: T[][]; people: string[][] } {
+  const mains = chosen.filter((s) => !s.is_addon);
+  const feet = mains.filter((s) => s.category === FEET);
+  const assigned = feet.length > 0 && feet.every((s) => feetWorkerId && s.worker_ids.includes(feetWorkerId)) ? feetWorkerId : null;
+  const lead = assigned && feet.length === mains.length ? assigned : workerId;
+  const parts = splitVisit([...chosen].sort((a, b) => Number(a.category === FEET) - Number(b.category === FEET)), lead);
+  const second = parts.length > 1 && isFeet(parts[1]) && assigned !== workerId ? assigned : null;
+  return { parts, people: peopleFor(parts, lead, second) };
+}
+
+export const isPossible = (chosen: Choice[], workerId: string | null, feetWorkerId: string | null = null) => pickPeople(planVisit(chosen, workerId, feetWorkerId).people) !== null;
+
+export function keepPossible<T extends Choice>(chosen: T[], workerId: string | null, feetWorkerId: string | null = null): T[] {
   const mainsFirst = [...chosen].sort((a, b) => Number(a.is_addon) - Number(b.is_addon));
-  return mainsFirst.reduce<T[]>((kept, s) => (isPossible([...kept, s], workerId) ? [...kept, s] : kept), []);
+  return mainsFirst.reduce<T[]>((kept, s) => (isPossible([...kept, s], workerId, feetWorkerId) ? [...kept, s] : kept), []);
 }
 
 export const oncePerVisit = <T extends { group_id: string }>(rows: T[]): T[] => rows.filter((row, i) => rows.findIndex((r) => r.group_id === row.group_id) === i);

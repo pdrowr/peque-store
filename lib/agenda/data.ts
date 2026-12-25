@@ -16,7 +16,7 @@ const unwrap = <T>({ data, error }: Result): T => {
 const APPOINTMENT_COLUMNS = "id, group_id, worker_id, day, starts, ends, client_name, client_phone, status, visit_id";
 
 export async function getConfig(supabase: SupabaseClient): Promise<AgendaConfig> {
-  return unwrap(await supabase.from("agenda_config").select("enabled, lead_hours, horizon_days, blocks, visit_minutes").single());
+  return unwrap(await supabase.from("agenda_config").select("enabled, lead_hours, horizon_days, blocks, visit_minutes, feet_worker_id").single());
 }
 
 export async function getServices(supabase: SupabaseClient): Promise<Service[]> {
@@ -77,7 +77,7 @@ export async function getSalonPhone(supabase: SupabaseClient): Promise<string | 
   return data?.value.replace(/\D/g, "") || null;
 }
 
-export type Offer = { workers: { id: string; name: string }[]; services: PublicService[]; minutes: number };
+export type Offer = { workers: { id: string; name: string }[]; services: PublicService[]; minutes: number; feetWorkerId: string | null };
 
 export async function getOffer(supabase: SupabaseClient): Promise<Offer> {
   const [config, services, workersResult, linesResult] = await Promise.all([
@@ -95,5 +95,5 @@ export async function getOffer(supabase: SupabaseClient): Promise<Offer> {
       worker_ids: workers.filter((w) => lines.some((l) => l.worker_id === w.id && line_ids.includes(l.id))).map((w) => w.id),
     }))
     .filter((s) => s.worker_ids.length > 0);
-  return { workers: workers.filter((w) => offered.some((s) => s.worker_ids.includes(w.id))), services: offered, minutes: config.visit_minutes };
+  return { workers: workers.filter((w) => offered.some((s) => s.worker_ids.includes(w.id))), services: offered, minutes: config.visit_minutes, feetWorkerId: workers.find((w) => w.id === config.feet_worker_id)?.id ?? null };
 }

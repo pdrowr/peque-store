@@ -25,7 +25,7 @@ export default async function SchedulePage() {
       </div>
       <div className="adm-stack">
         <BlocksPanel config={config} />
-        <ConfigForm config={config} />
+        <ConfigForm config={config} team={team} />
         <ExceptionsPanel blocks={config.blocks} team={team} exceptions={exceptions} today={now} />
       </div>
     </div>

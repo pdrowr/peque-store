@@ -7,7 +7,7 @@ import { lacksMain, MAX_QUANTITY } from "./services";
 import { leastBusy, workersByStart } from "./slots";
 import { earliestStart } from "./time";
 import type { OpenDay } from "./types";
-import { peopleFor, pickPeople, splitVisit } from "./visit";
+import { pickPeople, planVisit } from "./visit";
 
 export const TAKEN = "Esa hora ya no está libre. Elige otra.";
 const OVERLAP_CODE = "23P01";
@@ -16,7 +16,7 @@ const RAISED_CODE = "P0001";
 
 export class BookingError extends Error {}
 
-const selection = { workerId: z.string().uuid().nullable(), secondWorkerId: z.string().uuid().nullable().default(null), serviceIds: z.array(z.string().uuid()).min(1, "Elige al menos un servicio").max(20, "Elige máximo 20 servicios").refine((ids) => new Set(ids).size === ids.length) };
+const selection = { workerId: z.string().uuid().nullable(), serviceIds: z.array(z.string().uuid()).min(1, "Elige al menos un servicio").max(20, "Elige máximo 20 servicios").refine((ids) => new Set(ids).size === ids.length) };
 
 export const slotsSchema = z.object(selection);
 export type SlotsInput = z.input<typeof slotsSchema>;
@@ -45,15 +45,14 @@ export type BookingResult = { ok: true; id: string; workerNames: string[] } | { 
 
 type Options = { bySalon: boolean };
 
-async function loadSlots(supabase: SupabaseClient, { workerId, secondWorkerId = null, serviceIds }: SlotsInput, { bySalon }: Options, onlyDay?: string) {
+async function loadSlots(supabase: SupabaseClient, { workerId, serviceIds }: SlotsInput, { bySalon }: Options, onlyDay?: string) {
   const [config, offer] = await Promise.all([getConfig(supabase), getOffer(supabase)]);
   if (!config.enabled && !bySalon) throw new BookingError("Por ahora no estamos recibiendo reservas.");
   const services = offer.services.filter((s) => serviceIds.includes(s.id));
   if (services.length !== serviceIds.length) throw new BookingError("Uno de los servicios ya no está disponible.");
   if (!bySalon && lacksMain(services, offer.services.filter((s) => !workerId || s.worker_ids.includes(workerId)))) throw new BookingError("Elige al menos un servicio principal.");
   const ordered = serviceIds.map((id) => services.find((s) => s.id === id)!);
-  const parts = splitVisit(ordered, workerId);
-  const people = peopleFor(parts, workerId, secondWorkerId);
+  const { parts, people } = planVisit(ordered, workerId, offer.feetWorkerId);
   if (!pickPeople(people)) throw new BookingError("Nadie puede hacer juntos esos servicios. Cambia tu selección.");
 
   const first = today();
