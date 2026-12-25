@@ -709,7 +709,7 @@ span.ag-block{display:inline-flex;align-items:center;padding-right:2px;}
 .bk-sub{font-size:14px;line-height:1.5;color:var(--ink-2);margin-bottom:18px;}
 .bk-steps{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:13px;font-weight:600;color:var(--ink-2);}
 .bk-steps span{margin-left:auto;}
-.bk-back{padding:12px 12px 12px 0;font-size:14px;font-weight:600;color:var(--accent-deep);}
+.bk-back{padding:12px 12px 12px 0;text-decoration:none;font-size:14px;font-weight:600;color:var(--accent-deep);}
 .bk-list{display:flex;flex-direction:column;gap:10px;}
 .bk-worker{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1.5px solid var(--line);border-radius:18px;background:var(--paper);text-align:left;}
 .bk-worker>span:last-child,.bk-toggle>span:nth-child(2){display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;}

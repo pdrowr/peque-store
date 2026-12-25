@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { BookingInput, BookingResult, SlotsInput, SlotsResult } from "@/lib/agenda/booking";
@@ -26,16 +27,18 @@ type Props = {
   initialDay?: string | null;
   initialWorkerId?: string;
   initialStarts?: number | null;
+  exitHref?: string;
   findSlots: (input: SlotsInput) => Promise<SlotsResult>;
   book: (input: BookingInput) => Promise<BookingResult>;
 };
 
 const Check = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
-export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, initialWorkerId, initialStarts = null, findSlots, book }: Props) {
+export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, initialWorkerId, initialStarts = null, exitHref, findSlots, book }: Props) {
   const router = useRouter();
+  const firstStep = initialWorkerId ? 2 : 1;
   const top = useRef<HTMLHeadingElement>(null);
-  const [step, setStep] = useState(initialWorkerId ? 2 : 1);
+  const [step, setStep] = useState(firstStep);
   const [workerId, setWorkerId] = useState<string | null | undefined>(initialWorkerId);
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [quantities, setQuantities] = useState<Quantities>({});
@@ -158,7 +161,8 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
     <>
       <main className="bk-main">
         <div className="bk-steps">
-          {step > 1 && <button type="button" className="bk-back" disabled={pending} onClick={back}>← Volver</button>}
+          {step === firstStep && exitHref && <Link className="bk-back" href={exitHref}>← Volver a la agenda</Link>}
+          {step > firstStep && <button type="button" className="bk-back" disabled={pending} onClick={back}>← Volver</button>}
           <span>Paso {step} de {LAST_STEP}</span>
         </div>
         {step === 1 && (

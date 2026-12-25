@@ -16,7 +16,7 @@ export default async function NewAppointmentPage({ searchParams }: { searchParam
   const initialStarts = initialDay && /^\d{1,4}$/.test(hora ?? "") ? Number(hora) : null;
   return (
     <section className="adm-panel bk-inline">
-      <BookingFlow key={`${initialDay}-${initialWorkerId}-${initialStarts}`} mode="salon" initialDay={initialDay} initialWorkerId={initialWorkerId} initialStarts={initialStarts} offer={offer} rate={rate?.rate ?? null} findSlots={findSalonSlots} book={createAppointment} />
+      <BookingFlow key={`${initialDay}-${initialWorkerId}-${initialStarts}`} mode="salon" exitHref={`/admin/salon/agenda${isDay(dia) ? `?dia=${dia}` : ""}`} initialDay={initialDay} initialWorkerId={initialWorkerId} initialStarts={initialStarts} offer={offer} rate={rate?.rate ?? null} findSlots={findSalonSlots} book={createAppointment} />
     </section>
   );
 }
