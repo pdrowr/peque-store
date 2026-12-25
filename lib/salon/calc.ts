@@ -149,22 +149,23 @@ export function splitAtClosing(flows: Flow[], expenses: LoggedExpense[], { paid_
 }
 
 export type CashSide = { income: number; outcome: number; expected: number; counted: number | null; difference: number | null };
-export type CashDay = { day: string; usd: CashSide; ves: CashSide };
+export type CashDay = { day: string; usd: CashSide; ves: CashSide; withdrawn: boolean };
+export type Withdrawal = { day: string; usd: number; ves: number };
 
-export function computeCash(days: string[], flows: Flow[], counts: Pick<Day, "day" | "counted_usd" | "counted_ves">[], opening: { usd: number; ves: number }): CashDay[] {
-  const side = (currency: "USD" | "VES", cashMethod: "efectivo_usd" | "efectivo_bs", countedKey: "counted_usd" | "counted_ves", start: number) => {
+export function computeCash(days: string[], flows: Flow[], counts: Pick<Day, "day" | "counted_usd" | "counted_ves">[], opening: { usd: number; ves: number }, withdrawals: Withdrawal[] = []): CashDay[] {
+  const side = (currency: "USD" | "VES", cashMethod: "efectivo_usd" | "efectivo_bs", countedKey: "counted_usd" | "counted_ves", start: number, taken: (w: Withdrawal) => number) => {
     let balance = start;
     return days.map((day): CashSide => {
       const own = flows.filter((f) => f.day === day && f.currency === currency);
       const income = sum(own.filter((f) => f.amount > 0).map((f) => f.amount));
       const outcome = sum(own.filter((f) => f.amount < 0).map((f) => -f.amount));
-      const expected = sum([balance, ...own.filter((f) => f.method === cashMethod).map((f) => f.amount)]);
+      const expected = sum([balance, ...own.filter((f) => f.method === cashMethod).map((f) => f.amount), ...withdrawals.filter((w) => w.day === day).map((w) => -taken(w))]);
       const counted = counts.find((c) => c.day === day)?.[countedKey] ?? null;
       balance = counted ?? expected;
       return { income, outcome, expected, counted, difference: counted == null ? null : sum([counted, -expected]) };
     });
   };
-  const usd = side("USD", "efectivo_usd", "counted_usd", opening.usd);
-  const ves = side("VES", "efectivo_bs", "counted_ves", opening.ves);
-  return days.map((day, i) => ({ day, usd: usd[i], ves: ves[i] }));
+  const usd = side("USD", "efectivo_usd", "counted_usd", opening.usd, (w) => w.usd);
+  const ves = side("VES", "efectivo_bs", "counted_ves", opening.ves, (w) => w.ves);
+  return days.map((day, i) => ({ day, usd: usd[i], ves: ves[i], withdrawn: withdrawals.some((w) => w.day === day) }));
 }

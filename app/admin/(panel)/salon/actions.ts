@@ -135,6 +135,7 @@ const closeSchema = z.object({
   week,
   through: day,
   paidOn: day,
+  withdrawCash: z.boolean(),
   payments: z.array(z.object({ worker_id: uuid, method, expectedNet: z.number() })).min(1, "No hay empleadas para pagar"),
 });
 
@@ -168,8 +169,9 @@ export async function closeWeek(input: z.input<typeof closeSchema>) {
     if (changed) throw new Error("Los montos cambiaron desde que abriste la página. Actualízala y revisa antes de cerrar.");
 
     const { rate } = await ensureDay(supabase, data.paidOn);
-    return supabase.from("salon_payroll").insert(
-      payable.map((row) => {
+    return supabase.rpc("salon_close_payroll", {
+      p_withdraw_cash: data.withdrawCash,
+      p_rows: payable.map((row) => {
         const payMethod = payments.get(row.worker_id)!.method;
         const due = Math.max(0, row.net_usd);
         return {
@@ -180,8 +182,8 @@ export async function closeWeek(input: z.input<typeof closeSchema>) {
           pay_method: payMethod,
           paid_amount: METHODS[payMethod].currency === "USD" ? due : cents(due * rate),
         };
-      })
-    );
+      }),
+    });
   });
 }
 

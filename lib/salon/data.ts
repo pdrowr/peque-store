@@ -1,5 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
-import { computePayroll, mergeProduction, owedByWorker, paidByMethod, productionByDay, ratesByDay, type Closing, type RateByDay } from "./calc";
+import { computePayroll, mergeProduction, owedByWorker, paidByMethod, productionByDay, ratesByDay, type Closing, type RateByDay, type Withdrawal } from "./calc";
 import { addDays, earliest, today, weekDays, weekStart } from "./dates";
 import { fetchBcvRates, type BcvRates } from "./rates";
 import type { Advance, Day, Flow, Line, LoggedExpense, PayrollRow, RateKind, StoredPayrollRow, Visit, Worker } from "./types";
@@ -106,13 +106,14 @@ export async function isDayClosed(supabase: Client, day: string): Promise<boolea
 export async function getWeekCash(supabase: Client, week: string) {
   const days = weekDays(week);
   const [first, last] = [days[0], days[6]];
-  const [flows, countsResult, opening, expenses, visits, closing] = await Promise.all([
+  const [flows, countsResult, opening, expenses, visits, closing, withdrawals] = await Promise.all([
     supabase.from("salon_daily_flow").select("*").gte("day", first).lte("day", last),
     supabase.from("salon_days").select(DAY_COLUMNS).gte("day", first).lte("day", last),
     supabase.rpc("salon_opening_cash", { p_day: first }).single(),
     supabase.from("salon_expenses").select("id, day, description, method, amount, created_at").gte("day", first).lte("day", last).order("day").order("created_at"),
     getVisits(supabase, first, last),
     supabase.from("salon_payroll").select("paid_through, closed_at").eq("week_start", week).order("paid_through", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("salon_cash_withdrawals").select("day, usd, ves").gte("day", first).lte("day", last),
   ]);
   const counts = unwrap<Day[]>(countsResult);
   const rates = ratesByDay(counts);
@@ -124,6 +125,7 @@ export async function getWeekCash(supabase: Client, week: string) {
     opening: unwrap<{ usd: number; ves: number }>(opening as Result<{ usd: number; ves: number }>),
     expenses: unwrap<LoggedExpense[]>(expenses),
     closing: unwrap<Closing | null>(closing),
+    withdrawals: unwrap<Withdrawal[]>(withdrawals),
   };
 }
 

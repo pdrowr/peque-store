@@ -90,6 +90,7 @@ export function CashCountPanel({ cash }: { cash: CashDay[] }) {
     <section className="adm-panel">
       <h2>Contar efectivo</h2>
       <DaySelect days={cash.map((c) => c.day)} value={day} onChange={setDay} />
+      {current.withdrawn && <p className="adm-muted">Este día se retiró el efectivo al cerrar la nómina.</p>}
       <CashCountForm key={`${day}-${current.usd.counted}-${current.ves.counted}`} current={current} />
     </section>
   );

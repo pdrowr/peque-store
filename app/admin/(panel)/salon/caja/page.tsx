@@ -36,9 +36,9 @@ export default async function CashPage({ searchParams }: { searchParams: Promise
   const now = today();
   const week = weekStart(isDay(semana) && semana <= now ? semana : now);
   const supabase = await createClient();
-  const [{ days, flows, counts, opening, expenses, production, closing }, rate] = await Promise.all([getWeekCash(supabase, week), getWeekRate(supabase, week)]);
+  const [{ days, flows, counts, opening, expenses, production, closing, withdrawals }, rate] = await Promise.all([getWeekCash(supabase, week), getWeekRate(supabase, week)]);
   const past = days.filter((d) => d <= now);
-  const cash = computeCash(past, flows, counts, opening);
+  const cash = computeCash(past, flows, counts, opening, withdrawals);
 
   const owed = sum(production.map((p) => p.owed));
 

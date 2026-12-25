@@ -69,12 +69,13 @@ export function ClosePanel({ week, through, openDays, rows, payDays }: CloseProp
   const router = useRouter();
   const [methods, setMethods] = useState<Record<string, Method>>({});
   const [paidOn, setPaidOn] = useState(payDays.at(-1)!);
+  const [withdrawCash, setWithdrawCash] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const { error, pending, save } = useSave();
   const methodOf = (id: string) => methods[id] ?? DEFAULT_METHOD;
 
   const submit = () =>
-    save(() => closeWeek({ week, through, paidOn, payments: rows.map((r) => ({ worker_id: r.worker_id, method: methodOf(r.worker_id), expectedNet: r.net_usd })) }));
+    save(() => closeWeek({ week, through, paidOn, withdrawCash, payments: rows.map((r) => ({ worker_id: r.worker_id, method: methodOf(r.worker_id), expectedNet: r.net_usd })) }));
 
   return (
     <section className="adm-panel">
@@ -91,10 +92,14 @@ export function ClosePanel({ week, through, openDays, rows, payDays }: CloseProp
             </li>
           ))}
         </ul>
+        <div className="sal-withdraw">
+          <label className="adm-check"><input type="checkbox" checked={withdrawCash} disabled={pending} onChange={(e) => setWithdrawCash(e.target.checked)} /> Retiré el efectivo de la caja</label>
+          <small className="adm-muted">{withdrawCash ? "La caja queda en 0 en dólares y bolívares. Desmárcala si dejas dinero para dar vuelto." : "El efectivo sigue contando en la caja."}</small>
+        </div>
         {error && <p className="fld-err">{error}</p>}
         {confirming ? (
           <div className="adm-delete-box">
-            <p className="adm-strong">Se registrarán los pagos del {longDay(paidOn)} y quedará bloqueado todo hasta el {longDay(through)}. Los días siguientes siguen abiertos.</p>
+            <p className="adm-strong">Se registrarán los pagos del {longDay(paidOn)} y quedará bloqueado todo hasta el {longDay(through)}. Los días siguientes siguen abiertos.{withdrawCash && " La caja quedará en 0."}</p>
             <div className="adm-row-actions">
               <button type="button" className="btn-primary" disabled={pending} onClick={submit}>{pending ? "Cerrando…" : `Sí, cerrar hasta el ${dayMonth(through)}`}</button>
               <button type="button" className="btn-ghost" disabled={pending} onClick={() => setConfirming(false)}>Cancelar</button>
@@ -112,7 +117,7 @@ export function ReopenButton({ through }: { through: string }) {
   if (!asking) return <button type="button" className="btn-mini ghost" onClick={() => setAsking(true)}>Reabrir</button>;
   return (
     <div className="adm-delete-box">
-      <p className="adm-strong">Al reabrir se borran los pagos registrados en este cierre y hay que cerrarlo otra vez.</p>
+      <p className="adm-strong">Al reabrir se borran los pagos y el retiro de efectivo registrados en este cierre, y hay que cerrarlo otra vez.</p>
       {error && <p className="fld-err">{error}</p>}
       <div className="adm-row-actions">
         <button type="button" className="btn-mini danger-solid" disabled={pending} onClick={() => save(() => reopenPayroll(through))}>{pending ? "Reabriendo…" : "Sí, reabrir"}</button>

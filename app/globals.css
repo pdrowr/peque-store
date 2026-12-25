@@ -563,6 +563,7 @@ h1,h2,h3,h4,p{margin:0;}
 .sal-paid{text-transform:none;}
 .sal-paid-detail{display:block;white-space:normal;}
 .sal-gap{margin-top:16px;}
+.sal-withdraw{display:grid;gap:4px;}
 .sal-closing{margin-top:16px;}
 .sal-closing summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);}
 .sal-closing table{margin-top:12px;}
