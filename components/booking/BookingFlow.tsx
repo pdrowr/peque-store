@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { BookingInput, BookingResult, SlotsInput, SlotsResult } from "@/lib/agenda/booking";
 import type { Offer } from "@/lib/agenda/data";
 import { formatPhone, normalizePhone, requestMessage, totalUsd, whatsappLink } from "@/lib/agenda/messages";
-import { lacksMain, MAX_QUANTITY, quantityOf, toItems, type Quantities } from "@/lib/agenda/services";
+import { lacksMain, MAX_QUANTITY, quantityOf, toItems, workerCategories, type Quantities } from "@/lib/agenda/services";
 import { nearestOpenDay } from "@/lib/agenda/slots";
 import { formatClock, formatDuration } from "@/lib/agenda/time";
 import type { OpenDay, PublicService } from "@/lib/agenda/types";
@@ -31,6 +31,8 @@ type Props = {
   findSlots: (input: SlotsInput) => Promise<SlotsResult>;
   book: (input: BookingInput) => Promise<BookingResult>;
 };
+
+const PriceNote = () => <p className="bk-note">Este precio puede cambiar si en el salón se agrega algún servicio adicional.</p>;
 
 const Check = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
@@ -81,7 +83,6 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
   const lead = knownNames.length > 0 ? joinNames(knownNames) : parts.length === 0 && worker ? worker.name : pair && !salonDecides ? "dos personas a la vez" : "cualquiera";
   const whoText = !salonDecides ? lead : pair ? `${lead} (los pies los asigna el salón)` : "la persona que asigne el salón";
   const withWho = `Con ${whoText}`;
-  const categoriesOf = (id: string) => [...new Set(offer.services.filter((s) => s.worker_ids.includes(id)).map((s) => s.category))].join(" y ");
 
   const pickWorker = (id: string | null) => {
     setWorkerId(id);
@@ -141,6 +142,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
           <p>{withWho} · {formatDuration(minutes)}</p>
           <ul>{items.map((i) => <li key={i.id}><span>{i.name}</span><span>{formatUsd(i.price_usd)}</span></li>)}</ul>
           <div className="bk-total"><span>Total</span><strong>{formatUsd(total)}</strong></div>
+          <PriceNote />
         </section>
         {salonPhone && (
           <div className="bk-notify">
@@ -173,7 +175,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
               {offer.workers.map((w) => (
                 <button key={w.id} type="button" className={`bk-worker ${workerId === w.id ? "on" : ""}`} aria-pressed={workerId === w.id} onClick={() => pickWorker(w.id)}>
                   <span className="bk-initial" aria-hidden="true">{w.name.charAt(0)}</span>
-                  <span><strong>{w.name}</strong><small>{categoriesOf(w.id)}</small></span>
+                  <span><strong>{w.name}</strong><small>{workerCategories(offer.services, w.id).join(" y ")}</small></span>
                 </button>
               ))}
               {offer.workers.length > 1 && (
@@ -239,6 +241,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
               <ul>{items.map((i) => <li key={i.id}><span>{i.name}</span><span>{formatUsd(i.price_usd)}</span></li>)}</ul>
               <div className="bk-total"><span>Total</span><strong>{formatUsd(total)}</strong></div>
               {rate && <small className="bk-ves">{formatVes(total * rate)} a la tasa de hoy</small>}
+              {!bySalon && <PriceNote />}
             </section>
             <div className="fld"><label htmlFor="bk-name">{bySalon ? "Nombre de la clienta" : "Tu nombre"}</label><input id="bk-name" autoComplete={bySalon ? "off" : "name"} maxLength={80} placeholder="Nombre y apellido" value={name} onChange={(e) => setName(e.target.value)} /></div>
             <div className="fld"><label htmlFor="bk-phone">{bySalon ? "WhatsApp (opcional)" : "Tu WhatsApp"}</label><input id="bk-phone" type="tel" autoComplete={bySalon ? "off" : "tel"} maxLength={30} placeholder="0412 000 0000" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>

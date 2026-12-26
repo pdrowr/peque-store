@@ -36,7 +36,7 @@ export default async function BookingPage() {
   return (
     <div className="bk-page">
       <header className="bk-head">
-        <Image src="/mark-peque-shop.png" alt="" width={20} height={34} priority />
+        <Image className="bk-logo" src="/logo-nails-beauty.png" alt="" width={48} height={48} quality={95} priority />
         <span><strong>Peque Nails</strong><small>Reserva tu cita</small></span>
       </header>
       {page
