@@ -6,7 +6,7 @@ import { saveWorkerOrder } from "@/app/admin/(panel)/salon/actions";
 import { useSave } from "@/components/admin/salon/useSave";
 import type { ClientAlert } from "@/lib/agenda/clients";
 import { totalUsd } from "@/lib/agenda/messages";
-import { freeBlocks, lanesFor, shiftsFor } from "@/lib/agenda/slots";
+import { freeBlocks, lanesFor, shiftsFor, type Schedule } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
 import { HOLDS_SLOT, type Exception, type GroupedAppointment, type Service, type Shift, type WorkerHours } from "@/lib/agenda/types";
 import { oncePerVisit } from "@/lib/agenda/visit";
@@ -32,7 +32,7 @@ type Props = {
   appointments: GroupedAppointment[];
   clients: Record<string, ClientAlert>;
   requests: Omit<GroupedAppointment, "items">[];
-  schedule: { hours: WorkerHours[]; exceptions: Exception[] };
+  schedule: Schedule;
   blocks: number[];
   feetWorkerId: string | null;
   bookableFrom: number | null;

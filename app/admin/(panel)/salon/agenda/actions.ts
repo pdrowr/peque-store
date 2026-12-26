@@ -19,6 +19,8 @@ import { createClient } from "@/lib/supabase/server";
 const uuid = z.string().uuid();
 const day = z.string().refine(isDay, "Fecha inválida");
 const LAST_MINUTE = 1440;
+const PAST_MIDNIGHT = "El último bloque terminaría después de la medianoche";
+const visitMinutes = z.number().int().min(15).max(600);
 const blocks = z
   .array(z.number().int().min(0).max(LAST_MINUTE - 1))
   .max(24, "Máximo 24 bloques por día")
@@ -190,6 +192,12 @@ export async function saveHours(input: z.input<typeof hoursSchema>) {
   );
 }
 
+const workerMinutesSchema = z.object({ worker_id: uuid, minutes: visitMinutes.nullable() });
+
+export async function saveWorkerMinutes(input: z.input<typeof workerMinutesSchema>) {
+  return mutate(workerMinutesSchema, input, async (supabase, { worker_id, minutes }) => supabase.rpc("agenda_set_worker_minutes", { p_worker: worker_id, p_minutes: minutes }));
+}
+
 const exceptionSchema = z
   .object({ from: day.refine((d) => d >= today(), "Elige una fecha de hoy en adelante"), to: day, worker_id: uuid.nullable(), blocks })
   .refine((e) => e.to >= e.from, "La fecha final debe ser igual o posterior a la inicial")
@@ -220,9 +228,14 @@ export async function saveConfig(input: z.input<typeof configSchema>) {
 }
 
 const blocksSchema = z
-  .object({ blocks: blocks.refine((starts) => starts.length > 0, "Deja al menos un bloque"), visit_minutes: z.number().int().min(15).max(600) })
-  .refine((c) => c.blocks.every((b) => b + c.visit_minutes <= LAST_MINUTE), "El último bloque terminaría después de la medianoche");
+  .object({ blocks: blocks.refine((starts) => starts.length > 0, "Deja al menos un bloque"), visit_minutes: visitMinutes })
+  .refine((c) => c.blocks.every((b) => b + c.visit_minutes <= LAST_MINUTE), PAST_MIDNIGHT);
 
 export async function saveBlocks(input: z.input<typeof blocksSchema>) {
-  return mutate(blocksSchema, input, async (supabase, data) => supabase.from("agenda_config").update(data).eq("id", true));
+  return mutate(blocksSchema, input, async (supabase, data) => {
+    const longest = await supabase.from("salon_workers").select("visit_minutes").not("visit_minutes", "is", null).order("visit_minutes", { ascending: false }).limit(1).maybeSingle();
+    if (longest.error) return longest;
+    if (Math.max(...data.blocks) + (longest.data?.visit_minutes ?? 0) > LAST_MINUTE) throw new Error(PAST_MIDNIGHT);
+    return supabase.from("agenda_config").update(data).eq("id", true);
+  });
 }

@@ -1,16 +1,18 @@
 import { formatClock, weekdayOf } from "./time";
-import type { AgendaConfig, Busy, Exception, OpenDay, Shift, WorkerHours } from "./types";
+import type { AgendaConfig, Busy, Exception, MinutesBy, OpenDay, Shift, WorkerHours } from "./types";
 
 const STEP = 30;
 
-type Schedule = { hours: WorkerHours[]; exceptions: Exception[] };
+export type Schedule = { hours: WorkerHours[]; exceptions: Exception[]; minutesBy?: MinutesBy };
 
-export function shiftsFor(workerId: string, day: string, { hours, exceptions }: Schedule): Shift[] {
+export function shiftsFor(workerId: string, day: string, { hours, exceptions, minutesBy }: Schedule): Shift[] {
+  const minutes = minutesBy?.[workerId];
+  const own = (shifts: Shift[]): Shift[] => (minutes ? shifts.map(([start]) => [start, start + minutes]) : shifts);
   const today = exceptions.filter((e) => e.day === day);
   const exception = today.find((e) => e.worker_id === workerId) ?? today.find((e) => e.worker_id === null);
-  if (exception) return exception.shifts;
+  if (exception) return own(exception.shifts);
   const weekday = weekdayOf(day);
-  return hours.find((h) => h.worker_id === workerId && h.weekday === weekday)?.shifts ?? [];
+  return own(hours.find((h) => h.worker_id === workerId && h.weekday === weekday)?.shifts ?? []);
 }
 
 export function freeStarts(shifts: Shift[], busy: Pick<Busy, "starts" | "ends">[], minutes: number, earliest: number): number[] {
@@ -30,7 +32,7 @@ export function workersByStart({ day, workerIds, busy, minutes, earliest, ...sch
   const byStart = new Map<number, string[]>();
   for (const id of workerIds) {
     const taken = busy.filter((b) => b.worker_id === id && b.day === day);
-    for (const start of freeStarts(shiftsFor(id, day, schedule), taken, minutes, earliest)) {
+    for (const start of freeStarts(shiftsFor(id, day, schedule), taken, schedule.minutesBy?.[id] ?? minutes, earliest)) {
       byStart.set(start, [...(byStart.get(start) ?? []), id]);
     }
   }

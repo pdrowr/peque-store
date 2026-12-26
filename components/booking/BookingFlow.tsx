@@ -9,9 +9,9 @@ import type { Offer } from "@/lib/agenda/data";
 import { formatPhone, normalizePhone, requestMessage, totalUsd, whatsappLink } from "@/lib/agenda/messages";
 import { lacksMain, MAX_QUANTITY, quantityOf, toItems, workerCategories, type Quantities } from "@/lib/agenda/services";
 import { nearestOpenDay } from "@/lib/agenda/slots";
-import { formatClock, formatDuration } from "@/lib/agenda/time";
+import { formatClock, formatDurationRange } from "@/lib/agenda/time";
 import type { OpenDay, PublicService } from "@/lib/agenda/types";
-import { FEET, isFeet, isPossible, joinNames, keepPossible, planVisit } from "@/lib/agenda/visit";
+import { durationRange, FEET, isFeet, isPossible, joinNames, keepPossible, planVisit } from "@/lib/agenda/visit";
 import { longDay } from "@/lib/salon/dates";
 import { formatUsd, formatVes } from "@/lib/salon/money";
 import { ClientPicker } from "./ClientPicker";
@@ -65,13 +65,14 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
   const byId = (ids: string[]) => ids.flatMap((id) => offer.services.find((s) => s.id === id) ?? []);
   const chosen = byId(serviceIds);
   const first = workerId ?? null;
-  const { minutes } = offer;
   const { feetWorkerId } = offer;
   const { parts, people } = planVisit(chosen, first, feetWorkerId);
   const pair = parts.length > 1;
   const nameOf = (id: string) => offer.workers.find((w) => w.id === id)?.name;
   const salonDecides = !bySalon && feetWorkerId !== null && parts.some(isFeet);
   const known = parts.map((part, i) => (salonDecides && isFeet(part) ? undefined : booked?.[i] ?? (people[i].length === 1 ? nameOf(people[i][0]) : undefined)));
+  const attending = people.map((ids, i) => ids.filter((id) => !booked || nameOf(id) === booked[i]));
+  const duration = formatDurationRange(durationRange(attending, offer.minutesBy));
   const items = parts.flatMap((services, i) => toItems(services, quantities).map((item) => (pair && known[i] ? { ...item, name: `${item.name} (${known[i]})` } : item)));
   const total = totalUsd(items);
   const doesIt = (s: PublicService) => !first || s.worker_ids.includes(first);
@@ -147,7 +148,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
         </div>
         <section className="bk-card">
           <strong className="ag-cap">{when}</strong>
-          <p>{withWho} · {formatDuration(minutes)}</p>
+          <p>{withWho} · {duration}</p>
           <ul>{items.map((i) => <li key={i.id}><span>{i.name}</span><span>{formatUsd(i.price_usd)}</span></li>)}</ul>
           <div className="bk-total"><span>Total</span><strong>{formatUsd(total)}</strong></div>
           <PriceNote />
@@ -235,7 +236,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
         {step === 3 && days && (
           <>
             <h1 ref={top} tabIndex={-1}>Elige día y hora</h1>
-            <p className="bk-sub">La cita dura {formatDuration(minutes)}. {withWho}.</p>
+            <p className="bk-sub">La cita dura {duration}. {withWho}.</p>
             {error && <p className="form-error" role="alert">{error}</p>}
             <SlotPicker days={days} day={day} starts={starts} noon={NOON} onDay={(d) => { setDay(d); setStarts(null); setWantedStarts(null); }} onStart={(s) => { setStarts(s); setWantedStarts(null); }} />
           </>
@@ -245,7 +246,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
             <h1 ref={top} tabIndex={-1}>{bySalon ? "Revisa y agenda la cita" : "Revisa y pide tu cita"}</h1>
             <section className="bk-card">
               <strong className="ag-cap">{when}</strong>
-              <p>{withWho} · {formatDuration(minutes)}</p>
+              <p>{withWho} · {duration}</p>
               <ul>{items.map((i) => <li key={i.id}><span>{i.name}</span><span>{formatUsd(i.price_usd)}</span></li>)}</ul>
               <div className="bk-total"><span>Total</span><strong>{formatUsd(total)}</strong></div>
               {rate && <small className="bk-ves">{formatVes(total * rate)} a la tasa de hoy</small>}
@@ -264,7 +265,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
       </main>
       {step > 1 && (
         <footer className="bk-foot">
-          {chosen.length > 0 && <span><strong>{formatUsd(total)}</strong><small>{missingMain ? "Falta elegir un servicio principal" : `${chosen.length} ${chosen.length === 1 ? "servicio" : "servicios"} · ${formatDuration(minutes)}`}</small></span>}
+          {chosen.length > 0 && <span><strong>{formatUsd(total)}</strong><small>{missingMain ? "Falta elegir un servicio principal" : `${chosen.length} ${chosen.length === 1 ? "servicio" : "servicios"} · ${duration}`}</small></span>}
           <button type={step === LAST_STEP ? "submit" : "button"} form={step === LAST_STEP ? "bk-form" : undefined} className="btn-primary ok" disabled={!canContinue || pending} onClick={step === LAST_STEP ? undefined : next}>{nextLabel}</button>
         </footer>
       )}

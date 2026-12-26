@@ -1,19 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { saveHours } from "@/app/admin/(panel)/salon/agenda/actions";
+import { saveHours, saveWorkerMinutes } from "@/app/admin/(panel)/salon/agenda/actions";
+import { durationOptions, formatDuration } from "@/lib/agenda/time";
 import { useSave } from "../salon/useSave";
 import { BlockToggles } from "./BlockToggles";
 
 const WEEKDAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
-export type Member = { id: string; name: string; week: number[][] };
+export type Member = { id: string; name: string; week: number[][]; minutes: number | null };
 
-export function WorkerSchedule({ blocks, member, others }: { blocks: number[]; member: Member; others: Member[] }) {
+export function WorkerSchedule({ blocks, salonMinutes, member, others }: { blocks: number[]; salonMinutes: number; member: Member; others: Member[] }) {
   const saved = member.week;
   const [week, setWeek] = useState(saved);
   const [copied, setCopied] = useState<number | null>(null);
   const { error, setError, pending, save } = useSave();
+  const duration = useSave();
   const dirty = JSON.stringify(week) !== JSON.stringify(saved);
   const setDay = (at: number, starts: number[]) => setWeek((all) => all.map((d, i) => (i === at ? starts : d)));
 
@@ -34,6 +36,14 @@ export function WorkerSchedule({ blocks, member, others }: { blocks: number[]; m
             </select>
           )}
         </div>
+        <label className="ag-field ag-duration"><span className="ag-label">Cada cita dura</span>
+          <select className="adm-input" aria-label={`Cuánto dura cada cita de ${member.name}`} value={member.minutes ?? ""} disabled={duration.pending} onChange={(e) => { const minutes = e.target.value === "" ? null : Number(e.target.value); duration.save(() => saveWorkerMinutes({ worker_id: member.id, minutes })); }}>
+            <option value="">Igual que el salón ({formatDuration(salonMinutes)})</option>
+            {durationOptions(member.minutes).map((m) => <option key={m} value={m}>{formatDuration(m)}</option>)}
+          </select>
+          <small className="adm-muted">{duration.pending ? "Guardando…" : "Al cambiarla se ajustan también sus próximas citas."}</small>
+        </label>
+        {duration.error && <p className="fld-err" role="alert">{duration.error}</p>}
         <ul className="ag-week">
           {WEEKDAYS.map((name, i) => (
             <li key={name} className={week[i].length === 0 ? "off" : ""}>

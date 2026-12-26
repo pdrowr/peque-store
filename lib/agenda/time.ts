@@ -29,3 +29,9 @@ export function formatDuration(minutes: number) {
 
 export const earliestStart = (day: string, leadHours: number, now = new Date()) =>
   minutesNow(now) + leadHours * 60 - daysBetween(today(now), day) * DAY_MINUTES;
+
+export const formatDurationRange = ([shortest, longest]: [number, number]) =>
+  shortest === longest ? formatDuration(shortest) : `${formatDuration(shortest)} a ${formatDuration(longest)}`;
+
+export const durationOptions = (current: number | null) =>
+  [...new Set([30, 45, 60, 75, 90, 105, 120, 150, 180, ...(current ? [current] : [])])].sort((a, b) => a - b);

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { approveAppointment, cancelAppointment, completeAppointment, markNoShow, moveAppointment, rejectAppointment, undoNoShow } from "@/app/admin/(panel)/salon/agenda/actions";
 import { appointmentMessage, formatPhone, totalUsd, whatsappLink } from "@/lib/agenda/messages";
-import { blocksLabel, shiftsFor, startsOf } from "@/lib/agenda/slots";
+import { blocksLabel, shiftsFor, startsOf, type Schedule } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
 import { STATUS_LABEL, type AppointmentStatus, type Exception, type GroupedAppointment, type Service, type WorkerHours } from "@/lib/agenda/types";
 import type { ClientAlert } from "@/lib/agenda/clients";
@@ -25,7 +25,7 @@ type Props = {
   workers: Worker[];
   lines: Line[];
   services: Service[];
-  schedule: { hours: WorkerHours[]; exceptions: Exception[] };
+  schedule: Schedule;
   today: string;
   blocks: number[];
   busyWorkers: string[];
@@ -93,7 +93,7 @@ export function AppointmentPanel({ appointment, client, partner, workers, lines,
         <span className={`ag-state ${status}`}>{STATUS_LABEL[status]}</span>
         <h2>{client_name}</h2>
         <div className="adm-muted">{client_phone ? <a href={`https://wa.me/${client_phone}`} target="_blank" rel="noreferrer">{formatPhone(client_phone)}</a> : "Sin WhatsApp"} <PhoneForm groupId={appointment.group_id} phone={client_phone} /></div>
-        <p className="adm-muted">Con {visit.workerName}, {formatClock(appointment.starts)} a {formatClock(appointment.ends)}</p>
+        <p className="adm-muted">Con {visit.workerName}, {formatClock(appointment.starts)} a {formatClock(visit.appointment.ends)}</p>
         <Link href={`/admin/salon/agenda/clientas/${appointment.group_id}`} className="adm-link-btn ag-file">Ver ficha de la clienta</Link>
       </div>
       {client && (client.note || client.no_shows > 0) && (

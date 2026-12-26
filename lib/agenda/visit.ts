@@ -1,4 +1,4 @@
-import type { BookedItem, GroupedAppointment, PublicService } from "./types";
+import type { BookedItem, GroupedAppointment, MinutesBy, PublicService } from "./types";
 
 export const FEET = "Pies";
 export const HANDS = "Manos";
@@ -50,6 +50,11 @@ export function planVisit<T extends Choice>(chosen: T[], workerId: string | null
   return { parts, people: peopleFor(parts, lead, second) };
 }
 
+export function durationRange(people: string[][], minutesBy: MinutesBy): [shortest: number, longest: number] {
+  const each = people.map((ids) => ids.map((id) => minutesBy[id]));
+  return [Math.max(...each.map((all) => Math.min(...all))), Math.max(...each.map((all) => Math.max(...all)))];
+}
+
 export const isPossible = (chosen: Choice[], workerId: string | null, feetWorkerId: string | null = null) => pickPeople(planVisit(chosen, workerId, feetWorkerId).people) !== null;
 
 export function keepPossible<T extends Choice>(chosen: T[], workerId: string | null, feetWorkerId: string | null = null): T[] {
@@ -63,5 +68,5 @@ export const joinNames = (names: string[]) => names.join(" y ");
 
 export function wholeVisit(parts: GroupedAppointment[], nameOf: (workerId: string) => string): { appointment: GroupedAppointment; workerName: string } {
   const label = (part: GroupedAppointment) => (item: BookedItem) => (parts.length > 1 ? { ...item, name: `${item.name} (${nameOf(part.worker_id)})` } : item);
-  return { appointment: { ...parts[0], items: parts.flatMap((p) => p.items.map(label(p))) }, workerName: joinNames(parts.map((p) => nameOf(p.worker_id))) };
+  return { appointment: { ...parts[0], ends: Math.max(...parts.map((p) => p.ends)), items: parts.flatMap((p) => p.items.map(label(p))) }, workerName: joinNames(parts.map((p) => nameOf(p.worker_id))) };
 }

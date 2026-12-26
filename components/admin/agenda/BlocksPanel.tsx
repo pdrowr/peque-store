@@ -2,11 +2,9 @@
 
 import { useState } from "react";
 import { saveBlocks } from "@/app/admin/(panel)/salon/agenda/actions";
-import { formatClock, formatDuration, toMinutes } from "@/lib/agenda/time";
+import { durationOptions, formatClock, formatDuration, toMinutes } from "@/lib/agenda/time";
 import type { AgendaConfig } from "@/lib/agenda/types";
 import { useSave } from "../salon/useSave";
-
-const DURATIONS = [30, 45, 60, 75, 90, 105, 120, 150, 180];
 
 export function BlocksPanel({ config: { blocks, visit_minutes } }: { config: AgendaConfig }) {
   const [clock, setClock] = useState("");
@@ -34,9 +32,9 @@ export function BlocksPanel({ config: { blocks, visit_minutes } }: { config: Age
         <input className="adm-input" type="time" required aria-label="Hora del bloque nuevo" value={clock} onChange={(e) => setClock(e.target.value)} />
         <button type="submit" className="btn-mini" disabled={pending}>Agregar bloque</button>
       </form>
-      <label className="ag-field"><span className="ag-label">Cada cita dura</span>
+      <label className="ag-field"><span className="ag-label">Cada cita dura, salvo quien tenga su propia duración</span>
         <select className="adm-input" value={visit_minutes} disabled={pending} onChange={(e) => update({ visit_minutes: Number(e.target.value) })}>
-          {[...new Set([...DURATIONS, visit_minutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{formatDuration(m)}</option>)}
+          {durationOptions(visit_minutes).map((m) => <option key={m} value={m}>{formatDuration(m)}</option>)}
         </select>
       </label>
       {error && <p className="fld-err">{error}</p>}
