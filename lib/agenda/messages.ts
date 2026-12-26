@@ -17,6 +17,8 @@ export function normalizePhone(raw: string): string | null {
 export const formatPhone = (phone: string) =>
   phone.startsWith(VENEZUELA) && phone.length === 12 ? `0${phone.slice(2, 5)} ${phone.slice(5, 8)} ${phone.slice(8)}` : `+${phone}`;
 
+export const isOtherClient = (error: string | null) => error?.startsWith("Ese número ya es de") ?? false;
+
 export const totalUsd = (items: { price_usd: number }[]) => sum(items.map((i) => i.price_usd));
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0];

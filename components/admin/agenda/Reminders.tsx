@@ -6,6 +6,7 @@ import { useSave } from "@/components/admin/salon/useSave";
 import type { Reminder } from "@/lib/agenda/clients";
 import { reminderMessage, whatsappLink } from "@/lib/agenda/messages";
 import { formatClock } from "@/lib/agenda/time";
+import { PhoneForm } from "./PhoneForm";
 
 function ReminderRow({ reminder, today }: { reminder: Reminder; today: string }) {
   const { error, pending, save } = useSave();
@@ -21,7 +22,7 @@ function ReminderRow({ reminder, today }: { reminder: Reminder; today: string })
       </span>
       {client_phone
         ? <a className={`btn-mini ${reminded ? "ghost" : "wa"}`} href={whatsappLink(client_phone, reminderMessage(reminder, worker_name, today))} target="_blank" rel="noreferrer" onClick={() => { if (!reminded) save(() => setReminded({ group_id, sent: true })); }}>{reminded ? "Escribir de nuevo" : "Recordar por WhatsApp"}</a>
-        : <span className="adm-muted">Sin WhatsApp</span>}
+        : <PhoneForm groupId={group_id} phone={null} />}
     </li>
   );
 }

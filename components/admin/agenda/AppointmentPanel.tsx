@@ -15,6 +15,7 @@ import { DEFAULT_METHOD, type Line, type Method, type Worker } from "@/lib/salon
 import type { SalonResult } from "@/lib/salon/mutate";
 import { MethodSelect } from "../salon/MoneyFields";
 import { useSave } from "../salon/useSave";
+import { PhoneForm } from "./PhoneForm";
 import { VisitServices } from "./VisitServices";
 
 type Props = {
@@ -91,7 +92,7 @@ export function AppointmentPanel({ appointment, client, partner, workers, lines,
       <div>
         <span className={`ag-state ${status}`}>{STATUS_LABEL[status]}</span>
         <h2>{client_name}</h2>
-        <p className="adm-muted">{client_phone ? <a href={`https://wa.me/${client_phone}`} target="_blank" rel="noreferrer">{formatPhone(client_phone)}</a> : "Sin WhatsApp"}</p>
+        <div className="adm-muted">{client_phone ? <a href={`https://wa.me/${client_phone}`} target="_blank" rel="noreferrer">{formatPhone(client_phone)}</a> : "Sin WhatsApp"} <PhoneForm groupId={appointment.group_id} phone={client_phone} /></div>
         <p className="adm-muted">Con {visit.workerName}, {formatClock(appointment.starts)} a {formatClock(appointment.ends)}</p>
         <Link href={`/admin/salon/agenda/clientas/${appointment.group_id}`} className="adm-link-btn ag-file">Ver ficha de la clienta</Link>
       </div>

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
-import { book, findOpenDays, manualSchema, moveResult, slotsSchema, type BookingInput, type BookingResult, type SlotsInput, type SlotsResult } from "@/lib/agenda/booking";
+import { book, findOpenDays, manualSchema, moveResult, requiredPhone, slotsSchema, type BookingInput, type BookingResult, type SlotsInput, type SlotsResult } from "@/lib/agenda/booking";
 import { getConfig, getVisit } from "@/lib/agenda/data";
 import { MAX_QUANTITY } from "@/lib/agenda/services";
 import { MAX_SPECIAL_DAYS, specialDays } from "@/lib/agenda/specialDays";
@@ -84,6 +84,14 @@ const reminderSchema = z.object({ group_id: uuid, sent: z.boolean() });
 export async function setReminded(input: z.input<typeof reminderSchema>) {
   return mutate(reminderSchema, input, async (supabase, { group_id, sent }) =>
     supabase.from("agenda_appointments").update({ reminded_at: sent ? new Date().toISOString() : null }).eq("group_id", group_id)
+  );
+}
+
+const phoneSchema = z.object({ group_id: uuid, phone: requiredPhone, whole_client: z.boolean(), join: z.boolean() });
+
+export async function saveClientPhone(input: z.input<typeof phoneSchema>) {
+  return mutate(phoneSchema, input, async (supabase, { group_id, phone, whole_client, join }) =>
+    supabase.rpc("agenda_set_phone", { p_group: group_id, p_phone: phone, p_whole_client: whole_client, p_join: join })
   );
 }
 

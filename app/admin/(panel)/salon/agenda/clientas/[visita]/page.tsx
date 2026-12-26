@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClientNote } from "@/components/admin/agenda/ClientNote";
+import { PhoneForm } from "@/components/admin/agenda/PhoneForm";
 import { getClientFile } from "@/lib/agenda/clientData";
 import { isAway } from "@/lib/agenda/clients";
 import { comeBackMessage, formatPhone, whatsappLink } from "@/lib/agenda/messages";
@@ -31,6 +32,7 @@ export default async function ClientPage({ params }: { params: Promise<{ visita:
         <div>
           <h2>{client.client_name}</h2>
           <p className="adm-muted">{client.client_phone ? formatPhone(client.client_phone) : "Sin WhatsApp"}</p>
+          <PhoneForm groupId={visita} phone={client.client_phone} wholeClient />
         </div>
         {client.client_phone && <a className="btn-mini wa" href={away ? whatsappLink(client.client_phone, comeBackMessage(client.client_name)) : `https://wa.me/${client.client_phone}`} target="_blank" rel="noreferrer">Escribir por WhatsApp</a>}
       </div>

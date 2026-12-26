@@ -28,15 +28,15 @@ const base = {
   starts: z.number().int().min(0).max(1439),
   name: z.string().trim().min(2, "Escribe el nombre").max(80),
 };
-const phone = z.string().max(30).transform((raw, ctx) => {
+export const requiredPhone = z.string().max(30).transform((raw, ctx) => {
   const digits = normalizePhone(raw);
   if (!digits) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Revisa el número de WhatsApp. Ejemplo: 0412 000 0000" });
   return digits;
 });
 
-export const optionalPhone = z.union([z.literal("").transform(() => null), phone]);
+export const optionalPhone = z.union([z.literal("").transform(() => null), requiredPhone]);
 
-export const requestSchema = z.object({ ...base, phone });
+export const requestSchema = z.object({ ...base, phone: requiredPhone });
 export const manualSchema = z.object({ ...base, phone: optionalPhone });
 export type BookingInput = z.input<typeof requestSchema>;
 
