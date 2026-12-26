@@ -1,0 +1,12 @@
+{
+  "name": "Peque Nails",
+  "short_name": "Peque Nails",
+  "display": "browser",
+  "background_color": "#FFFAF9",
+  "theme_color": "#FFFAF9",
+  "icons": [
+    { "src": "/nails-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/nails-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/nails-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { getConfig, getOffer, getSalonPhone } from "@/lib/agenda/data";
 import { getDayRate } from "@/lib/salon/data";
+import { NAILS_HOME_SCREEN } from "@/lib/agenda/homeScreen";
 import { today } from "@/lib/salon/dates";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasSupabase, supabaseServiceKey } from "@/lib/supabase/env";
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 const description = "Elige con quién atenderte, tus servicios y la hora.";
 export const metadata: Metadata = {
+  ...NAILS_HOME_SCREEN,
   title: "Reserva tu cita · Peque Nails",
   description,
   openGraph: { siteName: "Peque Nails", title: "Reserva tu cita · Peque Nails", description, type: "website" },
