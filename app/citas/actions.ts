@@ -1,6 +1,9 @@
 "use server";
 
+import { after } from "next/server";
 import { BookingError, book, findOpenDays, requestSchema, slotsSchema, type BookingInput, type BookingResult, type SlotsInput, type SlotsResult } from "@/lib/agenda/booking";
+import { requestNotice } from "@/lib/push/message";
+import { notifyAdmins } from "@/lib/push/send";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasSupabase, supabaseServiceKey } from "@/lib/supabase/env";
 
@@ -26,5 +29,13 @@ export async function findSlots(input: SlotsInput): Promise<SlotsResult> {
 export async function requestAppointment(input: BookingInput): Promise<BookingResult> {
   const parsed = requestSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  return guarded("requestAppointment", () => book(createAdminClient(), parsed.data, { bySalon: false }));
+  return guarded("requestAppointment", async () => {
+    const supabase = createAdminClient();
+    const result = await book(supabase, parsed.data, { bySalon: false });
+    if (result.ok) {
+      const { name, day, starts } = parsed.data;
+      after(() => notifyAdmins(supabase, requestNotice({ id: result.id, name, day, starts, workerNames: result.workerNames })));
+    }
+    return result;
+  });
 }

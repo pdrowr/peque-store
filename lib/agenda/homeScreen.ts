@@ -10,3 +10,9 @@ export const NAILS_HOME_SCREEN: Metadata = {
     apple: [{ url: `${PUBLIC_SITE}/nails-icon-180.png`, type: "image/png", sizes: "180x180" }],
   },
 };
+
+export const NAILS_ADMIN_HOME_SCREEN: Metadata = {
+  ...NAILS_HOME_SCREEN,
+  appleWebApp: { capable: true, title: "Peque Nails", statusBarStyle: "default" },
+  manifest: `${PUBLIC_SITE}/nails-admin.webmanifest`,
+};

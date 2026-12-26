@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
+import { SignOutForm } from "@/components/admin/SignOutForm";
 
 const AGENDA = "/admin/salon/agenda";
 
@@ -57,7 +58,7 @@ export function AdminNav({ email, requests }: { email: string; requests: number 
       <div className="adm-user">
         <span className="user-av">{email.charAt(0).toUpperCase()}</span>
         <span className="adm-user-mail" title={email}>{email}</span>
-        <form action="/admin/auth/signout" method="post"><button type="submit" className="adm-link-btn">Salir</button></form>
+        <SignOutForm className="adm-link-btn">Salir</SignOutForm>
       </div>
       <Link href="/" className="adm-back">← Ver tienda</Link>
     </aside>

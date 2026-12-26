@@ -12,7 +12,8 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith("/admin") && !isPublic && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
-    url.searchParams.set("next", pathname);
+    url.search = "";
+    url.searchParams.set("next", pathname + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
   return response;

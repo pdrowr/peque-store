@@ -10,6 +10,7 @@ import { blocksLabel, shiftsFor, startsOf, type Schedule } from "@/lib/agenda/sl
 import { formatClock } from "@/lib/agenda/time";
 import { STATUS_LABEL, type AppointmentStatus, type Exception, type GroupedAppointment, type Service, type WorkerHours } from "@/lib/agenda/types";
 import type { ClientAlert } from "@/lib/agenda/clients";
+import { isInstalled } from "@/lib/push/device";
 import { FEET, joinNames, wholeVisit } from "@/lib/agenda/visit";
 import { formatUsd } from "@/lib/salon/money";
 import { DEFAULT_METHOD, type Line, type Method, type Worker } from "@/lib/salon/types";
@@ -60,9 +61,11 @@ export function AppointmentPanel({ appointment, client, partner, workers, lines,
   const saveAndNotify = (run: () => Promise<SalonResult>, next: AppointmentStatus) => {
     const link = linkFor(next);
     // Browsers block a window opened after the save finishes, so it is opened with the click and filled in later.
-    const chat = link ? window.open("", "_blank") : null;
+    const installed = isInstalled();
+    const chat = link && !installed ? window.open("", "_blank") : null;
     save(async () => {
       const result = await run().catch((e) => { chat?.close(); throw e; });
+      if (link && installed && result.ok) window.location.href = link;
       if (!chat || !link) return result;
       if (result.ok) { chat.opener = null; chat.location.href = link; } else chat.close();
       return result;
