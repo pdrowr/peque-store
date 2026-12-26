@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { BookingInput, BookingResult, SlotsInput, SlotsResult } from "@/lib/agenda/booking";
+import type { KnownClient, PickedClient } from "@/lib/agenda/clients";
 import type { Offer } from "@/lib/agenda/data";
 import { formatPhone, normalizePhone, requestMessage, totalUsd, whatsappLink } from "@/lib/agenda/messages";
 import { lacksMain, MAX_QUANTITY, quantityOf, toItems, workerCategories, type Quantities } from "@/lib/agenda/services";
@@ -13,6 +14,7 @@ import type { OpenDay, PublicService } from "@/lib/agenda/types";
 import { FEET, isFeet, isPossible, joinNames, keepPossible, planVisit } from "@/lib/agenda/visit";
 import { longDay } from "@/lib/salon/dates";
 import { formatUsd, formatVes } from "@/lib/salon/money";
+import { ClientPicker } from "./ClientPicker";
 import { SlotPicker } from "./SlotPicker";
 
 const NOON = 720;
@@ -28,6 +30,7 @@ type Props = {
   initialWorkerId?: string;
   initialStarts?: number | null;
   exitHref?: string;
+  clients?: KnownClient[];
   findSlots: (input: SlotsInput) => Promise<SlotsResult>;
   book: (input: BookingInput) => Promise<BookingResult>;
 };
@@ -36,7 +39,7 @@ const PriceNote = () => <p className="bk-note">Este precio puede cambiar si en e
 
 const Check = () => <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
-export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, initialWorkerId, initialStarts = null, exitHref, findSlots, book }: Props) {
+export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, initialWorkerId, initialStarts = null, exitHref, clients = [], findSlots, book }: Props) {
   const router = useRouter();
   const firstStep = initialWorkerId ? 2 : 1;
   const top = useRef<HTMLHeadingElement>(null);
@@ -50,6 +53,7 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
   const [wantedStarts, setWantedStarts] = useState(initialStarts);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [client, setClient] = useState<PickedClient | null>(null);
   const [booked, setBooked] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -110,11 +114,13 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
     });
 
   const submit = () => {
-    if (name.trim().length < 2) { setError(bySalon ? "Escribe el nombre de la clienta." : "Escribe tu nombre."); return; }
-    if (!(bySalon && phone.trim() === "") && !normalizePhone(phone)) { setError("Revisa el número de WhatsApp. Ejemplo: 0412 000 0000"); return; }
+    if (bySalon && !client) { setError("Elige una clienta o crea una nueva."); return; }
+    const contact = client ? { name: client.name, phone: client.phone ? formatPhone(client.phone) : "" } : { name, phone };
+    if (contact.name.trim().length < 2) { setError("Escribe tu nombre."); return; }
+    if (!client && !normalizePhone(phone)) { setError("Revisa el número de WhatsApp. Ejemplo: 0412 000 0000"); return; }
     start(async () => {
       setError(null);
-      const result = await book({ workerId: first, serviceIds, quantities: Object.fromEntries(chosen.filter((s) => s.per_unit).map((s) => [s.id, quantityOf(s, quantities)])), day: day!, starts: starts!, name, phone }).catch(() => ({ ok: false, error: OFFLINE }) as const);
+      const result = await book({ workerId: first, serviceIds, quantities: Object.fromEntries(chosen.filter((s) => s.per_unit).map((s) => [s.id, quantityOf(s, quantities)])), day: day!, starts: starts!, ...contact }).catch(() => ({ ok: false, error: OFFLINE }) as const);
       if (result.ok) {
         if (bySalon) router.push(`/admin/salon/agenda?dia=${day}&cita=${result.id}`);
         else setBooked(result.workerNames);
@@ -243,9 +249,13 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
               {rate && <small className="bk-ves">{formatVes(total * rate)} a la tasa de hoy</small>}
               {!bySalon && <PriceNote />}
             </section>
-            <div className="fld"><label htmlFor="bk-name">{bySalon ? "Nombre de la clienta" : "Tu nombre"}</label><input id="bk-name" autoComplete={bySalon ? "off" : "name"} maxLength={80} placeholder="Nombre y apellido" value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <div className="fld"><label htmlFor="bk-phone">{bySalon ? "WhatsApp (opcional)" : "Tu WhatsApp"}</label><input id="bk-phone" type="tel" autoComplete={bySalon ? "off" : "tel"} maxLength={30} placeholder="0412 000 0000" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-            {!bySalon && <p className="bk-hint">Ahí te avisamos cuando el salón la apruebe. El pago se hace en el salón.</p>}
+            {bySalon ? <ClientPicker clients={clients} picked={client} onPick={(c) => { setClient(c); setError(null); }} /> : (
+              <>
+                <div className="fld"><label htmlFor="bk-name">Tu nombre</label><input id="bk-name" autoComplete="name" maxLength={80} placeholder="Nombre y apellido" value={name} onChange={(e) => setName(e.target.value)} /></div>
+                <div className="fld"><label htmlFor="bk-phone">Tu WhatsApp</label><input id="bk-phone" type="tel" autoComplete="tel" maxLength={30} placeholder="0412 000 0000" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
+                <p className="bk-hint">Ahí te avisamos cuando el salón la apruebe. El pago se hace en el salón.</p>
+              </>
+            )}
           </form>
         )}
         {error && step !== 3 && <p className="form-error" role="alert">{error}</p>}
