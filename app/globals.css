@@ -705,6 +705,8 @@ span.ag-block{display:inline-flex;align-items:center;padding-right:2px;}
 .ag-drop{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:#FDE8EC;font-size:13.5px;line-height:1.5;}
 
 /* ---------- reserva de citas ---------- */
+/* Safari on iPhone ignores user-scalable=no, so the pinch is also blocked here. */
+.bk-page,.adm-shell,.adm-login{touch-action:pan-x pan-y;}
 .bk-page{min-height:100dvh;display:flex;flex-direction:column;}
 .bk-head{display:flex;align-items:center;gap:12px;padding:14px 20px;background:var(--paper);border-bottom:1px solid var(--line);}
 .bk-logo{border-radius:50%;}

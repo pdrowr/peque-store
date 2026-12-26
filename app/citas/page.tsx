@@ -4,12 +4,14 @@ import { BookingFlow } from "@/components/booking/BookingFlow";
 import { getConfig, getOffer, getSalonPhone } from "@/lib/agenda/data";
 import { getDayRate } from "@/lib/salon/data";
 import { NAILS_HOME_SCREEN } from "@/lib/agenda/homeScreen";
+import { FIXED_ZOOM } from "@/lib/fixedZoom";
 import { today } from "@/lib/salon/dates";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasSupabase, supabaseServiceKey } from "@/lib/supabase/env";
 import { findSlots, requestAppointment } from "./actions";
 
 export const dynamic = "force-dynamic";
+export const viewport = FIXED_ZOOM;
 
 const description = "Elige con quién atenderte, tus servicios y la hora.";
 export const metadata: Metadata = {
