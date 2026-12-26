@@ -1,5 +1,5 @@
 import { addDays, longDay } from "@/lib/salon/dates";
-import { formatUsd, sum } from "@/lib/salon/money";
+import { cents, formatUsd, formatVes, sum } from "@/lib/salon/money";
 import { PUBLIC_SITE } from "./site";
 import { formatClock, formatDuration } from "./time";
 import type { Appointment } from "./types";
@@ -73,4 +73,18 @@ export const requestMessage = ({ client_name, day, starts, items }: BookedReques
     "¿Me la confirman, por favor? ¡Gracias! 💖",
   ].join("\n");
 
-export const whatsappLink = (phone: string, text: string) => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+type Debt = { clientName: string; day: string; services: string[]; usd: number; rate: number | null };
+
+export const debtMessage = ({ clientName, day, services, usd, rate }: Debt) =>
+  [
+    `Hola, ${firstName(clientName)}. ¡Gracias por visitarnos en *Peque Nails*! 💖`,
+    "",
+    `Te recordamos con cariño que quedó pendiente el pago de tu visita del ${longDay(day).toLowerCase()}${services.length > 0 ? ` (${services.join(" + ")})` : ""}:`,
+    "",
+    `*Total: ${rate ? formatVes(cents(usd * rate)) : formatUsd(usd)}*`,
+    "",
+    "Cuando hagas el pago, envíanos el comprobante por aquí. Si ya lo hiciste, avísanos y lo revisamos. ¡Gracias! 💅",
+  ].join("\n");
+
+// Without a phone, WhatsApp asks which contact should get the message.
+export const whatsappLink = (phone: string | null, text: string) => `https://wa.me/${phone ?? ""}?text=${encodeURIComponent(text)}`;

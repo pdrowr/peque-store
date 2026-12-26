@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SettleVisit, UndoSettlement } from "@/components/admin/salon/SettleVisit";
+import { debtMessage, whatsappLink } from "@/lib/agenda/messages";
 import { visitUsd } from "@/lib/salon/calc";
 import { getDayRate, getPendingReport, getTeam } from "@/lib/salon/data";
 import { dayMonth, daysBetween, today } from "@/lib/salon/dates";
@@ -12,13 +13,15 @@ const waiting = (days: number) => (days === 0 ? "hoy" : days === 1 ? "hace 1 dí
 export default async function PendingPage() {
   const supabase = await createClient();
   const now = today();
-  const [{ owed, settled, rates }, { workers, lines }, rate] = await Promise.all([getPendingReport(supabase), getTeam(supabase), getDayRate(supabase, now)]);
+  const [{ owed, settled, rates, clients }, { workers, lines }, rate] = await Promise.all([getPendingReport(supabase), getTeam(supabase), getDayRate(supabase, now)]);
 
-  const servicesOf = (visit: Visit) =>
-    [...new Set(visit.salon_charges.map((c) => c.line_id))].flatMap((id) => {
-      const line = lines.find((l) => l.id === id);
-      return line ? [`${workers.find((w) => w.id === line.worker_id)?.name} · ${line.label}`] : [];
-    }).join(", ");
+  const linesOf = (visit: Visit) => [...new Set(visit.salon_charges.map((c) => c.line_id))].flatMap((id) => lines.find((l) => l.id === id) ?? []);
+  const servicesOf = (visit: Visit) => linesOf(visit).map((line) => `${workers.find((w) => w.id === line.worker_id)?.name} · ${line.label}`).join(", ");
+  const reminderOf = (visit: Visit, usd: number) => {
+    const client = clients.get(visit.id);
+    const services = [...new Set(linesOf(visit).map((line) => line.label))];
+    return { phone: client?.phone ?? null, href: whatsappLink(client?.phone ?? null, debtMessage({ clientName: client?.name ?? visit.description, day: visit.day, services, usd, rate: rate?.rate ?? null })) };
+  };
   const total = sum(owed.map((v) => visitUsd(v, rates)));
 
   return (
@@ -28,16 +31,19 @@ export default async function PendingPage() {
         {owed.length === 0 ? <p className="adm-muted">Ninguna clienta debe. Para anotar una deuda, marca “Queda pendiente de pago” al registrarla en el Diario.</p> : (
           <>
             <p className="sal-owed-total"><strong>{formatUsd(total)}</strong>{rate && <span className="adm-muted"> · {formatVes(cents(total * rate.rate))} a la tasa actual</span>}</p>
-            <ul className="adm-list sal-gap">
+            <ul className="adm-list sal-gap sal-debts">
               {owed.map((v) => {
                 const debt = visitUsd(v, rates);
+                const reminder = reminderOf(v, debt);
                 return (
                   <li key={v.id}>
                     <span className="sal-item">
                       <Link className="adm-strong" href={`/admin/salon?dia=${v.day}`}>{v.description}</Link>
                       <small className="adm-muted">{dayMonth(v.day)} ({waiting(daysBetween(v.day, now))}) · {servicesOf(v)}</small>
+                      {!reminder.phone && <small className="adm-muted">Sin WhatsApp guardado: elegirás el contacto al abrirlo.</small>}
                     </span>
                     <strong>{formatUsd(debt)}</strong>
+                    <a className="btn-mini wa" href={reminder.href} target="_blank" rel="noreferrer" aria-label={`Cobrar a ${v.description} por WhatsApp`}>Cobrar por WhatsApp</a>
                     <SettleVisit id={v.id} name={v.description} serviceDay={v.day} debtUsd={debt} rate={rate?.rate ?? null} />
                   </li>
                 );

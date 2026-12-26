@@ -569,6 +569,7 @@ h1,h2,h3,h4,p{margin:0;}
 .sal-closing table{margin-top:12px;}
 .sal-item{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;}
 .sal-gap li,.sal-form .adm-list li{gap:12px;flex-wrap:wrap;}
+@media (max-width:640px){.sal-debts .sal-item{flex-basis:60%;}.sal-debts li>.btn-mini{flex:1 1 auto;min-height:44px;display:inline-flex;align-items:center;justify-content:center;}}
 .sal-form .adm-list .sal-method{width:140px;}
 .sal-count{display:flex;flex-direction:column;gap:6px;margin-top:12px;}
 .sal-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
