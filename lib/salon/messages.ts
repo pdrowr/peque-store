@@ -27,13 +27,14 @@ export function payrollMessage(row: PayrollRow | ClosedPayrollRow, period: Perio
   });
 
   return [
-    `Hola, ${firstName(row.worker_name)}. Este es tu resumen en *Peque Nails*.`,
+    `Hola, ${firstName(row.worker_name)}. ${worked.length > 0 ? "¡Gracias por tu trabajo y por consentir a nuestras clientas! 💖" : "¡Esperamos que estés muy bien! 💖"}`,
+    "Aquí tienes tu resumen en *Peque Nails*:",
     periodLabel(period),
     "",
-    "*Tu ganancia por día*",
+    "💅 *Tu ganancia por día*",
     ...(daily.length > 0 ? daily : ["Sin servicios registrados."]),
     "",
-    "*Resumen*",
+    "✨ *Resumen*",
     ...worked.map((line) => `${line.label}: ${formatUsd(line.commission)}`),
     ...(row.advances_usd > 0 ? [`Vales: ${formatUsd(-row.advances_usd)}`] : []),
     ...(row.carry_usd < 0 ? [`Saldo anterior: ${formatUsd(row.carry_usd)}`] : []),

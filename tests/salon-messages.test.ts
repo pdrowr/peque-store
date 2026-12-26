@@ -28,14 +28,15 @@ describe("resumen de nómina por WhatsApp", () => {
     assert.equal(
       payrollMessage(row(), period),
       [
-        "Hola, Ana. Este es tu resumen en *Peque Nails*.",
+        "Hola, Ana. ¡Gracias por tu trabajo y por consentir a nuestras clientas! 💖",
+        "Aquí tienes tu resumen en *Peque Nails*:",
         "Del 21 dic. al 23 dic. (hasta hoy)",
         "",
-        "*Tu ganancia por día*",
+        "💅 *Tu ganancia por día*",
         "lun 21: Manos $8,00 + Pies $5,00",
         "mié 23: Manos $12,00",
         "",
-        "*Resumen*",
+        "✨ *Resumen*",
         "Manos: $20,00",
         "Pies: $5,00",
         "*Total a cobrar: $25,00*",
@@ -53,6 +54,7 @@ describe("resumen de nómina por WhatsApp", () => {
   it("avisa cuando no hay servicios", () => {
     const message = payrollMessage(row({ detail: [], gross_usd: 0, commission_usd: 0, net_usd: 0 }), period);
     assert.match(message, /Sin servicios registrados\./);
+    assert.doesNotMatch(message, /Gracias por tu trabajo/);
   });
   it("en una semana pasada muestra el rango completo y el pago registrado", () => {
     const closed: ClosedPayrollRow = { ...row(), week_start: MONDAY, paid_on: "2026-12-26", pay_method: "pago_movil", paid_amount: 27500 };
@@ -68,14 +70,15 @@ describe("el resumen solo muestra lo que gana la empleada", () => {
     assert.equal(
       message,
       [
-        "Hola, Ana. Este es tu resumen en *Peque Nails*.",
+        "Hola, Ana. ¡Gracias por tu trabajo y por consentir a nuestras clientas! 💖",
+        "Aquí tienes tu resumen en *Peque Nails*:",
         "Del 21 dic. al 23 dic. (hasta hoy)",
         "",
-        "*Tu ganancia por día*",
+        "💅 *Tu ganancia por día*",
         "lun 21: Manos $8,00 + Pies $5,00",
         "mié 23: Manos $12,00",
         "",
-        "*Resumen*",
+        "✨ *Resumen*",
         "Manos: $20,00",
         "Pies: $5,00",
         "*Total a cobrar: $25,00*",
