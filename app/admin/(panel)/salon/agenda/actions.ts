@@ -6,9 +6,10 @@ import { requireAdmin } from "@/lib/admin";
 import { book, findOpenDays, manualSchema, moveResult, slotsSchema, type BookingInput, type BookingResult, type SlotsInput, type SlotsResult } from "@/lib/agenda/booking";
 import { getConfig, getVisit } from "@/lib/agenda/data";
 import { MAX_QUANTITY } from "@/lib/agenda/services";
+import { MAX_SPECIAL_DAYS, specialDays } from "@/lib/agenda/specialDays";
 import type { AppointmentStatus } from "@/lib/agenda/types";
 import { ensureDay } from "@/lib/salon/data";
-import { isDay, today } from "@/lib/salon/dates";
+import { daysBetween, isDay, today } from "@/lib/salon/dates";
 import { cents, fromUsd } from "@/lib/salon/money";
 import { mutate, notFound, type SalonResult } from "@/lib/salon/mutate";
 import { METHOD_KEYS } from "@/lib/salon/types";
@@ -48,12 +49,13 @@ export async function createAppointment(input: BookingInput): Promise<BookingRes
   }
 }
 
-async function changeStatus(id: string, from: AppointmentStatus[], to: AppointmentStatus): Promise<SalonResult> {
+async function changeStatus(id: string, from: AppointmentStatus[], to: AppointmentStatus, until?: string): Promise<SalonResult> {
   return mutate(uuid, id, async (supabase, rowId) => {
-    const { data } = await supabase.from("agenda_appointments").select("group_id").eq("id", rowId).maybeSingle();
+    const { data } = await supabase.from("agenda_appointments").select("group_id, day").eq("id", rowId).maybeSingle();
     if (!data) return notFound;
+    if (until && data.day > until) throw new Error("Podrás marcarlo el día de la cita.");
     const { error, count } = await supabase.from("agenda_appointments").update({ status: to }, { count: "exact" }).eq("group_id", data.group_id).in("status", from);
-    return error ? { error } : count ? undefined : notFound;
+    return error ? moveResult(error) : count ? undefined : notFound;
   });
 }
 
@@ -67,6 +69,34 @@ export async function rejectAppointment(id: string) {
 
 export async function cancelAppointment(id: string) {
   return changeStatus(id, ["confirmed"], "cancelled");
+}
+
+export async function markNoShow(id: string) {
+  return changeStatus(id, ["confirmed"], "no_show", today());
+}
+
+export async function undoNoShow(id: string) {
+  return changeStatus(id, ["no_show"], "confirmed");
+}
+
+const reminderSchema = z.object({ group_id: uuid, sent: z.boolean() });
+
+export async function setReminded(input: z.input<typeof reminderSchema>) {
+  return mutate(reminderSchema, input, async (supabase, { group_id, sent }) =>
+    supabase.from("agenda_appointments").update({ reminded_at: sent ? new Date().toISOString() : null }).eq("group_id", group_id)
+  );
+}
+
+const noteSchema = z.object({ group_id: uuid, note: z.string().trim().max(1000, "Máximo 1.000 caracteres") });
+
+export async function saveClientNote(input: z.input<typeof noteSchema>) {
+  return mutate(noteSchema, input, async (supabase, { group_id, note }) => {
+    const { data, error } = await supabase.from("agenda_appointments").select("client_key").eq("group_id", group_id).limit(1).maybeSingle();
+    if (error) return { error };
+    if (!data) return notFound;
+    if (!note) return supabase.from("agenda_client_notes").delete().eq("client_key", data.client_key);
+    return supabase.from("agenda_client_notes").upsert({ client_key: data.client_key, note, updated_at: new Date().toISOString() }, { onConflict: "client_key" });
+  });
 }
 
 const moveSchema = z.object({ id: uuid, worker_id: uuid, day, starts: z.number({ message: "Escribe una hora válida" }).int().min(0).max(1439) });
@@ -139,15 +169,25 @@ export async function saveHours(input: z.input<typeof hoursSchema>) {
   );
 }
 
-const exceptionSchema = z.object({ day: day.refine((d) => d >= today(), "Elige una fecha de hoy en adelante"), worker_id: uuid.nullable(), blocks });
+const exceptionSchema = z
+  .object({ from: day.refine((d) => d >= today(), "Elige una fecha de hoy en adelante"), to: day, worker_id: uuid.nullable(), blocks })
+  .refine((e) => e.to >= e.from, "La fecha final debe ser igual o posterior a la inicial")
+  .refine((e) => daysBetween(e.from, e.to) < MAX_SPECIAL_DAYS, `Elige un rango de máximo ${MAX_SPECIAL_DAYS} días`);
 
 export async function saveException(input: z.input<typeof exceptionSchema>) {
-  return mutate(exceptionSchema, input, async (supabase, data) => supabase.from("agenda_exceptions").upsert(data, { onConflict: "day,worker_id" }));
+  return mutate(exceptionSchema, input, async (supabase, { from, to, worker_id, blocks }) => {
+    const hours = await supabase.from("agenda_hours").select("worker_id, weekday, blocks");
+    if (hours.error) return hours;
+    const workdays = hours.data.filter((h) => h.blocks.length > 0 && (worker_id === null || h.worker_id === worker_id)).map((h) => h.weekday);
+    const days = specialDays(from, to, blocks, workdays);
+    if (days.length === 0) throw new Error("En esas fechas no se atiende ningún día.");
+    return supabase.from("agenda_exceptions").upsert(days.map((d) => ({ day: d, worker_id, blocks })), { onConflict: "day,worker_id" });
+  });
 }
 
-export async function deleteException(id: string) {
-  return mutate(uuid, id, async (supabase, rowId) => {
-    const { error, count } = await supabase.from("agenda_exceptions").delete({ count: "exact" }).eq("id", rowId);
+export async function deleteExceptions(ids: string[]) {
+  return mutate(z.array(uuid).min(1).max(MAX_SPECIAL_DAYS * 4), ids, async (supabase, rowIds) => {
+    const { error, count } = await supabase.from("agenda_exceptions").delete({ count: "exact" }).in("id", rowIds);
     return error ? { error } : count ? undefined : notFound;
   });
 }

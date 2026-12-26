@@ -1,5 +1,6 @@
-import { longDay } from "@/lib/salon/dates";
+import { addDays, longDay } from "@/lib/salon/dates";
 import { formatUsd, sum } from "@/lib/salon/money";
+import { PUBLIC_SITE } from "./site";
 import { formatClock, formatDuration } from "./time";
 import type { Appointment } from "./types";
 
@@ -26,6 +27,7 @@ export function appointmentMessage(appointment: Appointment, workerName: string)
   const hello = `Hola, ${firstName(client_name)}.`;
   if (status === "rejected") return `${hello} No podemos atenderte el ${when} en Peque Nails. ¿Te sirve otro día u otra hora?`;
   if (status === "cancelled") return `${hello} Tu cita del ${when} en Peque Nails quedó cancelada. Escríbenos si quieres otra fecha.`;
+  if (status === "no_show") return `${hello} Te esperamos el ${when} en Peque Nails y no pudiste venir. ¿Quieres otra fecha?`;
   return [
     `${hello} Tu cita en *Peque Nails* está confirmada.`,
     "",
@@ -38,6 +40,22 @@ export function appointmentMessage(appointment: Appointment, workerName: string)
     "Si necesitas cambiarla o cancelarla, responde a este mensaje.",
   ].join("\n");
 }
+
+export function reminderMessage({ client_name, day, starts, items }: Pick<Appointment, "client_name" | "day" | "starts"> & { items: { name: string }[] }, workerName: string, today: string): string {
+  const near = day === today ? "hoy, " : day === addDays(today, 1) ? "mañana, " : "el ";
+  return [
+    `Hola, ${firstName(client_name)}. Te recordamos tu cita en *Peque Nails*:`,
+    "",
+    `*${near.charAt(0).toUpperCase()}${near.slice(1)}${longDay(day)}, ${formatClock(starts)}*`,
+    `Con ${workerName}`,
+    items.map((i) => i.name).join(" + "),
+    "",
+    "¿Nos confirmas que vienes? Si no puedes, avísanos por aquí.",
+  ].join("\n");
+}
+
+export const comeBackMessage = (clientName: string) =>
+  [`Hola, ${firstName(clientName)}. Hace tiempo que no te vemos en *Peque Nails*. ¿Te agendamos una cita?`, "", `Puedes elegir el día y la hora aquí: ${PUBLIC_SITE}/citas`].join("\n");
 
 type BookedRequest = Pick<Appointment, "client_name" | "day" | "starts"> & { items: { name: string; price_usd: number }[] };
 

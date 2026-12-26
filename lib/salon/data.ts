@@ -1,6 +1,8 @@
 import type { createClient } from "@/lib/supabase/server";
 import { computePayroll, mergeProduction, owedByWorker, paidByMethod, productionByDay, ratesByDay, type Closing, type RateByDay, type Withdrawal } from "./calc";
-import { addDays, earliest, today, weekDays, weekStart } from "./dates";
+import { fetchAll } from "@/lib/fetchAll";
+import { addDays, addMonths, earliest, monthRange, today, weekDays, weekStart } from "./dates";
+import { buildMonthReport, type MonthData, type MonthReport } from "./report";
 import { fetchBcvRates, type BcvRates } from "./rates";
 import type { Advance, Day, Flow, Line, LoggedExpense, PayrollRow, RateKind, StoredPayrollRow, Visit, Worker } from "./types";
 
@@ -74,14 +76,24 @@ export async function ensureDay(supabase: Client, day: string): Promise<Day> {
 }
 
 export async function getVisits(supabase: Client, from: string, to: string): Promise<Visit[]> {
-  return unwrap<Visit[]>(
-    await supabase
-      .from("salon_visits")
-      .select(VISIT_COLUMNS)
-      .gte("day", from)
-      .lte("day", to)
-      .order("created_at")
+  return fetchAll<Visit>((start, end) =>
+    supabase.from("salon_visits").select(VISIT_COLUMNS).gte("day", from).lte("day", to).order("created_at").order("id").range(start, end)
   );
+}
+
+async function getMonthData(supabase: Client, month: string): Promise<MonthData> {
+  const { first, last } = monthRange(month);
+  const [flows, visits, days] = await Promise.all([
+    fetchAll<Flow>((start, end) => supabase.from("salon_daily_flow").select("*").gte("day", first).lte("day", last).order("day").order("kind").order("method").range(start, end)),
+    getVisits(supabase, first, last),
+    supabase.from("salon_days").select("day, rate").gte("day", first).lte("day", last),
+  ]);
+  return { flows, visits, rates: ratesByDay(unwrap<Pick<Day, "day" | "rate">[]>(days)) };
+}
+
+export async function getMonthReport(supabase: Client, month: string): Promise<MonthReport> {
+  const [current, previous, team] = await Promise.all([getMonthData(supabase, month), getMonthData(supabase, addMonths(month, -1)), getTeam(supabase)]);
+  return buildMonthReport(current, previous, team);
 }
 
 const SETTLED_SHOWN = 30;

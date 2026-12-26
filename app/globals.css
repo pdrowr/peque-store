@@ -576,13 +576,14 @@ h1,h2,h3,h4,p{margin:0;}
 .sal-phone{flex:1 1 170px;}
 .sal-table tr:has(+ .sal-send) td{border-bottom:none;}
 .sal-table .sal-send td{padding-top:0;}
-.sal-send .btn-mini{display:inline-block;background:#25D366;color:#0B3B1E;text-decoration:none;}
-.sal-send .btn-mini:hover{background:#1DB954;}
+.sal-send .btn-mini,.btn-mini.wa{display:inline-block;background:#25D366;color:#0B3B1E;text-decoration:none;}
+.sal-send .btn-mini:hover,.btn-mini.wa:hover{background:#1DB954;}
 .sal-lines{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);}
 .sal-pct{display:inline-flex;align-items:center;gap:4px;font-weight:600;}
 .sal-pct .adm-input{width:76px;}
 .sal-team{max-width:720px;}
-.adm-alert a{color:inherit;}
+.adm-alert a,.sal-diff a{color:inherit;}
+.adm-panel .adm-muted a{color:var(--accent);}
 .sal-gap a,.sal-item a,.adm-list li>a{color:var(--accent);}
 @media(max-width:640px){
   .adm-main .adm-panel{padding:18px 16px;}
@@ -602,7 +603,7 @@ h1,h2,h3,h4,p{margin:0;}
    Salón — agenda
    ============================================================ */
 .sal-badge{display:inline-block;min-width:20px;margin-left:6px;padding:1px 6px;border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent-deep);font-size:12px;font-weight:700;text-align:center;}
-.ag-bar{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;}
+.ag-bar{min-width:0;max-width:100%;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;}
 .ag-label{font-size:13px;font-weight:600;}
 .ag-field{display:flex;flex-direction:column;gap:6px;min-width:0;}
 .ag-field .adm-input,.ag-field .sal-amount{width:100%;min-width:0;height:46px;}
@@ -633,6 +634,8 @@ span.ag-block{display:inline-flex;align-items:center;padding-right:2px;}
 .ag-service-form{width:100%;}
 .ag-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
 .ag-grid .wide,.ag-move .wide{grid-column:1 / -1;}
+.ag-dates{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.ag-dates .wide{grid-column:1 / -1;}
 .ag-who{border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
 .ag-who legend{padding:0;margin-bottom:8px;}
 .ag-who-row{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;min-height:44px;}
@@ -692,7 +695,25 @@ span.ag-block{display:inline-flex;align-items:center;padding-right:2px;}
 .ag-panel h2{font-size:20px;margin:2px 0;}
 .ag-panel>.btn-mini{align-self:center;padding:12px 18px;}
 .ag-state{font-size:13px;font-weight:600;color:var(--accent-deep);}
-.ag-state.rejected,.ag-state.cancelled{color:#B3213D;}
+.ag-state.rejected,.ag-state.cancelled,.ag-state.no_show{color:#B3213D;}
+.ag-file{display:inline-block;padding:6px 0;}
+.ag-note{padding:10px 14px;border-radius:12px;background:var(--accent-soft);font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;}
+.ag-note p{margin:0;}
+.cl-list{max-width:760px;}
+.cl-list>li{gap:10px 14px;flex-wrap:wrap;padding:12px 0;}
+.cl-tools{display:flex;flex-direction:column;gap:12px;margin-bottom:8px;max-width:760px;}
+.cl-tools .adm-input{width:100%;height:46px;font-size:16px;}
+.cl-filters{display:flex;gap:6px;flex-wrap:wrap;}
+.cl-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0;}
+.cl-facts dt{font-size:12.5px;color:var(--ink-2);}
+.cl-facts dd{margin:2px 0 0;font-size:18px;font-weight:700;}
+.cl-note{display:flex;flex-direction:column;gap:10px;align-items:flex-start;}
+.cl-note textarea{width:100%;font-size:16px;}
+.cl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.cl-result{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+.cl-head h2{margin:0;}
+.rp-table{max-width:720px;}
+.rp-table small{display:block;font-weight:400;white-space:normal;}
 .ag-move{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .ag-panel p a{color:var(--accent);font-weight:600;}
 .ag-visit-list{list-style:none;margin:0;padding:0;}
@@ -788,7 +809,7 @@ span.ag-block{display:inline-flex;align-items:center;padding-right:2px;}
 @media(max-width:640px){
   .ag-week li{grid-template-columns:1fr auto;}
   .ag-week .ag-blocks{grid-column:1 / -1;grid-row:2;}
-  .ag-grid{grid-template-columns:1fr 1fr;}
+  .ag-grid,.cl-facts{grid-template-columns:1fr 1fr;}
   .ag-top .btn-primary{margin-left:0;width:100%;}
   .ag-top .sal-period{width:100%;}
 }

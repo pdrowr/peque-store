@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-
-// Phones download these without the visitor's cookies, and Vercel asks for a login on every other address of the project.
-const PUBLIC_SITE = "https://peque-store.vercel.app";
+import { PUBLIC_SITE } from "./site";
 
 export const NAILS_HOME_SCREEN: Metadata = {
   applicationName: "Peque Nails",

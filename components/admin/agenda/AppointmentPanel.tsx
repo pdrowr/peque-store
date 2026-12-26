@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { approveAppointment, cancelAppointment, completeAppointment, moveAppointment, rejectAppointment } from "@/app/admin/(panel)/salon/agenda/actions";
+import { approveAppointment, cancelAppointment, completeAppointment, markNoShow, moveAppointment, rejectAppointment, undoNoShow } from "@/app/admin/(panel)/salon/agenda/actions";
 import { appointmentMessage, formatPhone, totalUsd, whatsappLink } from "@/lib/agenda/messages";
 import { blocksLabel, shiftsFor, startsOf } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
-import type { AppointmentStatus, Exception, GroupedAppointment, Service, WorkerHours } from "@/lib/agenda/types";
+import { STATUS_LABEL, type AppointmentStatus, type Exception, type GroupedAppointment, type Service, type WorkerHours } from "@/lib/agenda/types";
+import type { ClientAlert } from "@/lib/agenda/clients";
 import { FEET, joinNames, wholeVisit } from "@/lib/agenda/visit";
 import { formatUsd } from "@/lib/salon/money";
 import { DEFAULT_METHOD, type Line, type Method, type Worker } from "@/lib/salon/types";
@@ -16,10 +17,9 @@ import { MethodSelect } from "../salon/MoneyFields";
 import { useSave } from "../salon/useSave";
 import { VisitServices } from "./VisitServices";
 
-const STATUS: Record<AppointmentStatus, string> = { pending: "Por aprobar", confirmed: "Confirmada", done: "Atendida", rejected: "Rechazada", cancelled: "Cancelada" };
-
 type Props = {
   appointment: GroupedAppointment;
+  client: ClientAlert | null;
   partner: GroupedAppointment | null;
   workers: Worker[];
   lines: Line[];
@@ -33,7 +33,7 @@ type Props = {
   dayClosed: boolean;
 };
 
-export function AppointmentPanel({ appointment, partner, workers, lines, services, schedule, blocks, today, busyWorkers, feetWorkerId, crossed, dayClosed }: Props) {
+export function AppointmentPanel({ appointment, client, partner, workers, lines, services, schedule, blocks, today, busyWorkers, feetWorkerId, crossed, dayClosed }: Props) {
   const router = useRouter();
   const { error, setError, pending, save } = useSave();
   const [day, setDay] = useState(appointment.day);
@@ -89,11 +89,18 @@ export function AppointmentPanel({ appointment, partner, workers, lines, service
   return (
     <div className="ag-panel">
       <div>
-        <span className={`ag-state ${status}`}>{STATUS[status]}</span>
+        <span className={`ag-state ${status}`}>{STATUS_LABEL[status]}</span>
         <h2>{client_name}</h2>
         <p className="adm-muted">{client_phone ? <a href={`https://wa.me/${client_phone}`} target="_blank" rel="noreferrer">{formatPhone(client_phone)}</a> : "Sin WhatsApp"}</p>
         <p className="adm-muted">Con {visit.workerName}, {formatClock(appointment.starts)} a {formatClock(appointment.ends)}</p>
+        <Link href={`/admin/salon/agenda/clientas/${appointment.group_id}`} className="adm-link-btn ag-file">Ver ficha de la clienta</Link>
       </div>
+      {client && (client.note || client.no_shows > 0) && (
+        <div className="ag-note">
+          {client.no_shows > 0 && <p><strong>Ha faltado {client.no_shows === 1 ? "1 vez" : `${client.no_shows} veces`}</strong></p>}
+          {client.note && <p>{client.note}</p>}
+        </div>
+      )}
       <ul className="adm-list">
         {visit.appointment.items.map((i) => <li key={i.id}><span>{i.name}</span><strong>{formatUsd(i.price_usd)}</strong></li>)}
         <li className="sal-total"><span>Total</span><strong>{formatUsd(totalUsd(visit.appointment.items))}</strong></li>
@@ -142,6 +149,8 @@ export function AppointmentPanel({ appointment, partner, workers, lines, service
             <button type="button" className="btn-primary ok" disabled={pending} onClick={() => save(() => completeAppointment({ id, method, is_credit: isCredit }))}>{pending ? "Guardando…" : "Atendida, pasar al Diario"}</button>
           </div>
         ))}
+      {status === "confirmed" && !moved && appointment.day <= today && <button type="button" className="btn-mini ghost" disabled={pending} onClick={() => save(() => markNoShow(id))}>No asistió</button>}
+      {status === "no_show" && <button type="button" className="btn-mini ghost" disabled={pending} onClick={() => save(() => undoNoShow(id))}>Sí asistió, deshacer</button>}
       {status === "done" && appointment.visit_id && <Link href={`/admin/salon?dia=${appointment.day}`} className="btn-ghost ag-center">Ver en el Diario</Link>}
 
       {notice && !moved && <a href={notice} target="_blank" rel="noreferrer" className="btn-ghost ag-center">Escribir por WhatsApp</a>}

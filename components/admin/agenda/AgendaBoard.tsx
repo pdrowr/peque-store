@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { saveWorkerOrder } from "@/app/admin/(panel)/salon/actions";
 import { useSave } from "@/components/admin/salon/useSave";
+import type { ClientAlert } from "@/lib/agenda/clients";
 import { totalUsd } from "@/lib/agenda/messages";
 import { freeBlocks, lanesFor, shiftsFor } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
@@ -29,6 +30,7 @@ type Props = {
   lines: Line[];
   services: Service[];
   appointments: GroupedAppointment[];
+  clients: Record<string, ClientAlert>;
   requests: Omit<GroupedAppointment, "items">[];
   schedule: { hours: WorkerHours[]; exceptions: Exception[] };
   blocks: number[];
@@ -44,7 +46,7 @@ function gapsBetween(shifts: Shift[], from: number, to: number): Shift[] {
   return Array.from({ length: edges.length / 2 }, (_, i): Shift => [edges[i * 2], edges[i * 2 + 1]]).filter(([start, end]) => start < end);
 }
 
-export function AgendaBoard({ day, today, initial, workers, lines, services, appointments, requests, schedule, blocks, feetWorkerId, bookableFrom, dayClosed }: Props) {
+export function AgendaBoard({ day, today, initial, workers, lines, services, appointments, clients, requests, schedule, blocks, feetWorkerId, bookableFrom, dayClosed }: Props) {
   const live = appointments.filter((a) => HOLDS_SLOT.includes(a.status));
   const visits = oncePerVisit(live);
   const dropped = oncePerVisit(appointments.filter((a) => !HOLDS_SLOT.includes(a.status)));
@@ -129,11 +131,11 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
             </div>
           )}
           <div className="ag-legend"><span className="confirmed">Confirmada</span><span className="pending">Por aprobar</span><span className="done">Atendida</span><span className="free">Bloque libre{bookableFrom !== null && " (tócalo para agendar)"}</span><span className="off">No atiende</span></div>
-          {dropped.length > 0 && <p className="adm-muted">Canceladas o rechazadas: {dropped.map((a) => <button key={a.id} type="button" className="adm-link-btn" onClick={() => select(a.id)}>{a.client_name}, {formatClock(a.starts)}</button>)}</p>}
+          {dropped.length > 0 && <p className="adm-muted">Canceladas, rechazadas o que no asistieron: {dropped.map((a) => <button key={a.id} type="button" className="adm-link-btn" onClick={() => select(a.id)}>{a.client_name}, {formatClock(a.starts)}{a.status === "no_show" && " (no asistió)"}</button>)}</p>}
         </section>
         <aside ref={detail} className="adm-panel" aria-label="Cita seleccionada">
           {selected
-            ? <AppointmentPanel key={`${selected.id}-${partnerOf(selected)?.worker_id}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} partner={partnerOf(selected)} workers={workers} lines={lines} services={services} schedule={schedule} blocks={blocks} today={today} busyWorkers={busyDuring(selected)} feetWorkerId={feetWorkerId} crossed={crossedWith(selected)} dayClosed={dayClosed} />
+            ? <AppointmentPanel key={`${selected.id}-${partnerOf(selected)?.worker_id}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} client={clients[selected.group_id] ?? null} partner={partnerOf(selected)} workers={workers} lines={lines} services={services} schedule={schedule} blocks={blocks} today={today} busyWorkers={busyDuring(selected)} feetWorkerId={feetWorkerId} crossed={crossedWith(selected)} dayClosed={dayClosed} />
             : <p className="adm-muted">{live.length === 0 ? "Todavía no hay citas para este día." : "Toca una cita para verla."}</p>}
         </aside>
       </div>

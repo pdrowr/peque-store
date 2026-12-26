@@ -13,7 +13,7 @@ const unwrap = <T>({ data, error }: Result): T => {
   return data as T;
 };
 
-const APPOINTMENT_COLUMNS = "id, group_id, worker_id, day, starts, ends, client_name, client_phone, status, visit_id, shared";
+const APPOINTMENT_COLUMNS = "id, group_id, worker_id, day, starts, ends, client_name, client_phone, status, visit_id, shared, reminded_at";
 
 export async function getConfig(supabase: SupabaseClient): Promise<AgendaConfig> {
   return unwrap(await supabase.from("agenda_config").select("enabled, lead_hours, horizon_days, blocks, visit_minutes, feet_worker_id").single());

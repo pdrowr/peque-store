@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SectionTabs } from "./SectionTabs";
 
 const TABS = [
   { href: "/admin/salon", label: "Diario" },
   { href: "/admin/salon/pendientes", label: "Pendientes" },
   { href: "/admin/salon/caja", label: "Gastos y caja" },
   { href: "/admin/salon/nomina", label: "Nómina" },
+  { href: "/admin/salon/reporte", label: "Reporte" },
   { href: "/admin/salon/equipo", label: "Equipo" },
 ];
 
@@ -17,9 +18,7 @@ export function SalonHead() {
   return (
     <header className="adm-head sal-head">
       <h1>Salón</h1>
-      <nav className="sal-tabs" aria-label="Secciones del salón">
-        {TABS.map((t) => <Link key={t.href} href={t.href} className={pathname === t.href ? "on" : ""} aria-current={pathname === t.href ? "page" : undefined}>{t.label}</Link>)}
-      </nav>
+      <SectionTabs label="Secciones del salón" tabs={TABS} current={pathname} />
     </header>
   );
 }

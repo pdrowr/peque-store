@@ -5,7 +5,8 @@ export type Service = { id: string; name: string; category: string; minutes: num
 export type WorkerHours = { worker_id: string; weekday: number; shifts: Shift[] };
 export type Exception = { id: string; day: string; worker_id: string | null; shifts: Shift[] };
 
-export type AppointmentStatus = "pending" | "confirmed" | "done" | "rejected" | "cancelled";
+export type AppointmentStatus = "pending" | "confirmed" | "done" | "rejected" | "cancelled" | "no_show";
+export const STATUS_LABEL: Record<AppointmentStatus, string> = { pending: "Por aprobar", confirmed: "Confirmada", done: "Atendida", rejected: "Rechazada", cancelled: "Cancelada", no_show: "No asistió" };
 export type AppointmentItem = { id: string; appointment_id: string; service_id: string | null; line_id: string; name: string; minutes: number; price_usd: number };
 export type Appointment = {
   id: string;
@@ -20,7 +21,7 @@ export type Appointment = {
   items: AppointmentItem[];
 };
 export type BookedItem = AppointmentItem & { quantity: number };
-export type GroupedAppointment = Omit<Appointment, "items"> & { group_id: string; shared?: boolean; items: BookedItem[] };
+export type GroupedAppointment = Omit<Appointment, "items"> & { group_id: string; shared?: boolean; reminded_at?: string | null; items: BookedItem[] };
 export type Busy = { worker_id: string; day: string; starts: number; ends: number };
 
 export type PublicService = Pick<Service, "id" | "name" | "category" | "price_usd" | "is_addon" | "per_unit"> & { worker_ids: string[] };

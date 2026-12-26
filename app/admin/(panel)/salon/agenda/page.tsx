@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AgendaBoard } from "@/components/admin/agenda/AgendaBoard";
 import { PeriodNav } from "@/components/admin/salon/PeriodNav";
+import { getClientAlerts } from "@/lib/agenda/clientData";
 import { getAppointments, getConfig, getRequests, getSchedule, getServices } from "@/lib/agenda/data";
 import { earliestStart } from "@/lib/agenda/time";
 import { getTeam, isDayClosed } from "@/lib/salon/data";
@@ -12,9 +13,10 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
   const now = today();
   const day = isDay(dia) ? dia : now;
   const supabase = await createClient();
-  const [{ workers, lines }, appointments, requests, schedule, services, config, dayClosed] = await Promise.all([
+  const [{ workers, lines }, appointments, clients, requests, schedule, services, config, dayClosed] = await Promise.all([
     getTeam(supabase),
     getAppointments(supabase, day),
+    getClientAlerts(supabase, day),
     getRequests(supabase),
     getSchedule(supabase, day < now ? day : now),
     getServices(supabase),
@@ -29,7 +31,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
         <Link href="/admin/salon/agenda/turnos" className="btn-ghost ag-turns-link">Imagen de turnos</Link>
         <Link href={`/admin/salon/agenda/nueva?dia=${day}`} className="btn-primary">Nueva cita</Link>
       </div>
-      <AgendaBoard key={`${day}-${cita ?? ""}`} day={day} today={now} initial={cita ?? null} workers={workers} lines={lines} services={services} appointments={appointments} requests={requests} schedule={schedule} blocks={config.blocks} feetWorkerId={config.feet_worker_id} bookableFrom={day >= now && day <= addDays(now, config.horizon_days) ? earliestStart(day, 0) : null} dayClosed={dayClosed} />
+      <AgendaBoard key={`${day}-${cita ?? ""}`} day={day} today={now} initial={cita ?? null} workers={workers} lines={lines} services={services} appointments={appointments} clients={clients} requests={requests} schedule={schedule} blocks={config.blocks} feetWorkerId={config.feet_worker_id} bookableFrom={day >= now && day <= addDays(now, config.horizon_days) ? earliestStart(day, 0) : null} dayClosed={dayClosed} />
     </>
   );
 }
