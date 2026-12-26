@@ -116,7 +116,9 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
   const submit = () => {
     if (bySalon && !client) { setError("Elige una clienta o crea una nueva."); return; }
     const contact = client ? { name: client.name, phone: client.phone ? formatPhone(client.phone) : "" } : { name, phone };
-    if (contact.name.trim().length < 2) { setError("Escribe tu nombre."); return; }
+    const noName = contact.name.trim().length < 2;
+    const noPhone = !client && phone.trim() === "";
+    if (noName || noPhone) { setError(noName && noPhone ? "Escribe tu nombre y tu WhatsApp." : noName ? "Escribe tu nombre." : "Escribe tu WhatsApp. Lo necesitamos para avisarte de tu cita."); return; }
     if (!client && !normalizePhone(phone)) { setError("Revisa el número de WhatsApp. Ejemplo: 0412 000 0000"); return; }
     start(async () => {
       setError(null);
@@ -251,9 +253,9 @@ export function BookingFlow({ mode, offer, rate, salonPhone, initialDay = null, 
             </section>
             {bySalon ? <ClientPicker clients={clients} picked={client} onPick={(c) => { setClient(c); setError(null); }} /> : (
               <>
-                <div className="fld"><label htmlFor="bk-name">Tu nombre</label><input id="bk-name" autoComplete="name" maxLength={80} placeholder="Nombre y apellido" value={name} onChange={(e) => setName(e.target.value)} /></div>
-                <div className="fld"><label htmlFor="bk-phone">Tu WhatsApp</label><input id="bk-phone" type="tel" autoComplete="tel" maxLength={30} placeholder="0412 000 0000" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-                <p className="bk-hint">Ahí te avisamos cuando el salón la apruebe. El pago se hace en el salón.</p>
+                <div className="fld"><label htmlFor="bk-name">Tu nombre (obligatorio)</label><input id="bk-name" aria-required="true" autoComplete="name" maxLength={80} placeholder="Nombre y apellido" value={name} onChange={(e) => setName(e.target.value)} /></div>
+                <div className="fld"><label htmlFor="bk-phone">Tu WhatsApp (obligatorio)</label><input id="bk-phone" aria-required="true" type="tel" autoComplete="tel" maxLength={30} placeholder="0412 000 0000" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
+                <p className="bk-hint">Te avisaremos por WhatsApp al aprobarla.</p>
               </>
             )}
           </form>
