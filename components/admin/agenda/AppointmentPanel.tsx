@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { approveAppointment, cancelAppointment, completeAppointment, markNoShow, moveAppointment, rejectAppointment, undoNoShow } from "@/app/admin/(panel)/salon/agenda/actions";
+import { canAttend } from "@/lib/agenda/drag";
 import { appointmentMessage, formatPhone, totalUsd, whatsappLink } from "@/lib/agenda/messages";
 import { blocksLabel, shiftsFor, startsOf, type Schedule } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
@@ -54,7 +55,6 @@ export function AppointmentPanel({ appointment, client, partner, workers, lines,
   const times = [...new Set([...blocks, appointment.starts])].sort((a, b) => a - b);
   const outside = moved ? [workerId, ...(partner ? [partner.worker_id] : [])].filter((id) => !offeredBy(id).includes(starts)) : [];
   const feetPerson = [appointment, ...(partner ? [partner] : [])].find((p) => p.items.some((i) => services.find((s) => s.id === i.service_id)?.category === FEET));
-  const canDo = (worker: Worker) => worker.active && items.every((i) => services.find((s) => s.id === i.service_id)?.line_ids.some((l) => lines.find((line) => line.id === l)?.worker_id === worker.id));
   const linkFor = (next: AppointmentStatus) => (client_phone ? whatsappLink(client_phone, appointmentMessage({ ...visit.appointment, status: next }, visit.workerName)) : null);
 
   const saveAndNotify = (run: () => Promise<SalonResult>, next: AppointmentStatus) => {
@@ -121,7 +121,7 @@ export function AppointmentPanel({ appointment, client, partner, workers, lines,
           </label>
           <label className="ag-field"><span className="ag-label">Con</span>
             <select className="adm-input" value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
-              {workers.filter((w) => w.id === appointment.worker_id || (w.id !== partner?.worker_id && canDo(w))).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              {workers.filter((w) => w.id === appointment.worker_id || (w.id !== partner?.worker_id && canAttend(w, items, services, lines))).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
           </label>
           {partner && <p className="adm-muted wide">El día y la hora cambian para las dos. Para cambiar a {nameOf(partner.worker_id)}, toca su parte en el calendario.</p>}

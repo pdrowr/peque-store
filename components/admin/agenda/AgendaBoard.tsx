@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { saveWorkerOrder } from "@/app/admin/(panel)/salon/actions";
 import { useSave } from "@/components/admin/salon/useSave";
 import type { ClientAlert } from "@/lib/agenda/clients";
+import { planDrop } from "@/lib/agenda/drag";
 import { totalUsd } from "@/lib/agenda/messages";
 import { freeBlocks, lanesFor, shiftsFor, type Schedule } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
@@ -15,6 +16,8 @@ import { formatUsd, sum } from "@/lib/salon/money";
 import { moveTo } from "@/lib/salon/order";
 import type { Line, Worker } from "@/lib/salon/types";
 import { AppointmentPanel } from "./AppointmentPanel";
+import { ConfirmMove } from "./ConfirmMove";
+import { useDragAppointment, type Dragging } from "./useDragAppointment";
 
 const PX_PER_MINUTE = 1.2;
 const COLUMN_WIDTH = 132;
@@ -74,6 +77,24 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
   const from = Math.floor(Math.min(...edges) / HOUR) * HOUR;
   const to = Math.min(DAY_END, Math.ceil(Math.max(...edges) / HOUR) * HOUR);
   const place = (start: number, end: number) => ({ top: (start - from) * PX_PER_MINUTE, height: (end - start) * PX_PER_MINUTE - 3 });
+  const [drop, setDrop] = useState<Dragging | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
+  const nameOf = (id: string) => workers.find((w) => w.id === id)?.name ?? "—";
+  const canDrag = (a: GroupedAppointment) => a.status === "pending" || a.status === "confirmed";
+  const { board, dragging, begin, wasDragged } = useDragAppointment({
+    toStart: (offset) => from + offset / PX_PER_MINUTE,
+    plan: (id, workerId, wanted) => {
+      const appointment = live.find((a) => a.id === id);
+      const worker = workers.find((w) => w.id === workerId);
+      if (!appointment || !worker) return null;
+      return planDrop({ appointment, partner: partnerOf(appointment), others: live.filter((o) => o.group_id !== appointment.group_id), worker, wanted, workers, services, lines, schedule, feetWorkerId });
+    },
+    onDrop: (target) => {
+      setRefused(target.problem);
+      if (!target.unchanged && !target.problem) setDrop(target);
+    },
+  });
+  const moving = drop && live.find((a) => a.id === drop.id);
   const waiting = visits.filter((a) => a.status === "pending").length;
 
   return (
@@ -95,7 +116,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
           )}
           {columns.length === 0 ? <p className="adm-muted">Nadie atiende este día. Puedes cambiarlo en <Link href="/admin/salon/agenda/horarios">Horarios</Link>.</p> : (
             <div className="ag-scroll">
-              <div className="ag-board" style={{ gridTemplateColumns: `58px ${columns.map((c) => `minmax(${COLUMN_WIDTH * c.count}px, ${c.count}fr)`).join(" ")}` }}>
+              <div ref={board} className={`ag-board ${dragging ? "dragging" : ""}`} style={{ gridTemplateColumns: `58px ${columns.map((c) => `minmax(${COLUMN_WIDTH * c.count}px, ${c.count}fr)`).join(" ")}` }}>
                 <span className="ag-corner" />
                 {columns.map((c, i) => (
                   <div key={c.worker.id} className="ag-col-head">
@@ -112,24 +133,32 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
                   {Array.from({ length: (to - from) / HOUR }, (_, i) => from + i * HOUR).map((h) => <span key={h} style={{ top: (h - from) * PX_PER_MINUTE }}>{formatClock(h)}</span>)}
                 </div>
                 {columns.map((c) => (
-                  <div key={c.worker.id} className="ag-col" style={{ height: (to - from) * PX_PER_MINUTE }}>
+                  <div key={c.worker.id} className="ag-col" data-worker={c.worker.id} style={{ height: (to - from) * PX_PER_MINUTE }}>
                     {gapsBetween(c.shifts, from, to).map(([start, end]) => <span key={start} className="ag-off" style={place(start, end)} />)}
                     {freeBlocks(c.shifts, c.items).map(({ start, until }) => (bookableFrom !== null && start >= bookableFrom
                       ? <Link key={`b-${start}`} href={`/admin/salon/agenda/nueva?dia=${day}&con=${c.worker.id}&hora=${start}`} className="ag-free tap" style={place(start, until)} aria-label={`Agendar con ${c.worker.name} a las ${formatClock(start)}`}>{formatClock(start)}<span aria-hidden="true">+</span></Link>
                       : <span key={`b-${start}`} className="ag-free" style={{ top: (start - from) * PX_PER_MINUTE }}>{formatClock(start)}</span>))}
                     {c.items.map((a) => (
-                      <button key={a.id} type="button" className={`ag-item ${a.status} ${a.group_id === selected?.group_id ? "on" : ""}`} aria-pressed={a.id === selectedId} style={{ ...place(a.starts, a.ends), ...(c.count > 1 && { left: `${(c.lanes.get(a.id)! * 100) / c.count}%`, right: "auto", width: `calc(${100 / c.count}% - 4px)` }) }} onClick={() => select(a.id)}>
+                      <button key={a.id} type="button" className={`ag-item ${a.status} ${a.group_id === selected?.group_id ? "on" : ""} ${canDrag(a) ? "movable" : ""} ${dragging?.id === a.id ? "lifted" : ""}`} aria-pressed={a.id === selectedId} style={{ ...place(a.starts, a.ends), ...(c.count > 1 && { left: `${(c.lanes.get(a.id)! * 100) / c.count}%`, right: "auto", width: `calc(${100 / c.count}% - 4px)` }) }} onPointerDown={canDrag(a) ? begin(a.id) : undefined} onClick={() => { if (!wasDragged()) { setRefused(null); select(a.id); } }}>
                         <strong>{a.client_name}</strong>
                         {partnerName(a) && <small>Junto con {partnerName(a)}</small>}
                         <small>{formatClock(a.starts)} a {formatClock(a.ends)}</small>
                         <span>{a.items.map((i) => i.name).join(" + ")}</span>
                       </button>
                     ))}
+                    {dragging?.workerId === c.worker.id && (
+                      <div className={`ag-target ${dragging.problem ? "bad" : ""}`} style={place(dragging.starts, dragging.ends)}>
+                        <strong>{formatClock(dragging.starts)}</strong>
+                        <small>{dragging.problem ?? (dragging.unchanged ? "Donde está ahora" : `Con ${c.worker.name}, hasta las ${formatClock(dragging.ends)}`)}</small>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
             </div>
           )}
+          {refused && <p className="form-error" role="alert">No se movió. {refused}</p>}
+          {live.some(canDrag) && <p className="adm-muted ag-hint">Arrastra una cita para cambiarla de hora o de persona. En el teléfono, mantenla presionada primero.</p>}
           <div className="ag-legend"><span className="confirmed">Confirmada</span><span className="pending">Por aprobar</span><span className="done">Atendida</span><span className="free">Bloque libre{bookableFrom !== null && " (tócalo para agendar)"}</span><span className="off">No atiende</span></div>
           {dropped.length > 0 && <p className="adm-muted">Canceladas, rechazadas o que no asistieron: {dropped.map((a) => <button key={a.id} type="button" className="adm-link-btn" onClick={() => select(a.id)}>{a.client_name}, {formatClock(a.starts)}{a.status === "no_show" && " (no asistió)"}</button>)}</p>}
         </section>
@@ -139,6 +168,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
             : <p className="adm-muted">{live.length === 0 ? "Todavía no hay citas para este día." : "Toca una cita para verla."}</p>}
         </aside>
       </div>
+      {drop && moving && <ConfirmMove appointment={moving} drop={drop} partnerName={partnerName(moving)} nameOf={nameOf} onClose={() => { setSelectedId(drop.id); setDrop(null); }} />}
     </>
   );
 }
