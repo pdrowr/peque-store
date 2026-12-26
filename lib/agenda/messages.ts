@@ -17,7 +17,7 @@ export function normalizePhone(raw: string): string | null {
 export const formatPhone = (phone: string) =>
   phone.startsWith(VENEZUELA) && phone.length === 12 ? `0${phone.slice(2, 5)} ${phone.slice(5, 8)} ${phone.slice(8)}` : `+${phone}`;
 
-export const isOtherClient = (error: string | null) => error?.startsWith("Ese número ya es de") ?? false;
+export const isOtherClient = (error: string | null) => error?.endsWith("¿Es la misma clienta?") ?? false;
 
 export const totalUsd = (items: { price_usd: number }[]) => sum(items.map((i) => i.price_usd));
 
@@ -27,11 +27,11 @@ export function appointmentMessage(appointment: Appointment, workerName: string)
   const { client_name, day, starts, ends, items, status } = appointment;
   const when = `${longDay(day)}, ${formatClock(starts)}`;
   const hello = `Hola, ${firstName(client_name)}.`;
-  if (status === "rejected") return `${hello} No podemos atenderte el ${when} en Peque Nails. ¿Te sirve otro día u otra hora?`;
-  if (status === "cancelled") return `${hello} Tu cita del ${when} en Peque Nails quedó cancelada. Escríbenos si quieres otra fecha.`;
-  if (status === "no_show") return `${hello} Te esperamos el ${when} en Peque Nails y no pudiste venir. ¿Quieres otra fecha?`;
+  if (status === "rejected") return `${hello} ¡Gracias por elegirnos! 💖 No podemos atenderte el ${when}, pero nos encantaría verte pronto en *Peque Nails*. ¿Te sirve otro día u otra hora?`;
+  if (status === "cancelled") return `${hello} Te contamos que tu cita del ${when} en *Peque Nails* quedó cancelada. Cuando quieras otra fecha, escríbenos y con gusto te buscamos un espacio. 💖`;
+  if (status === "no_show") return `${hello} Te extrañamos el ${when} en *Peque Nails*. Vimos que no pudiste venir y esperamos que todo esté bien. 💖 ¿Te buscamos otra fecha?`;
   return [
-    `${hello} Tu cita en *Peque Nails* está confirmada.`,
+    `${hello} ¡Gracias por elegirnos! Tu cita en *Peque Nails* está confirmada. 💅`,
     "",
     `*${when.charAt(0).toUpperCase()}${when.slice(1)}*`,
     `Con ${workerName} · ${formatDuration(ends - starts)}`,
@@ -39,38 +39,38 @@ export function appointmentMessage(appointment: Appointment, workerName: string)
     ...items.map((i) => `${i.name}: ${formatUsd(i.price_usd)}`),
     `*Total: ${formatUsd(totalUsd(items))}*`,
     "",
-    "Si necesitas cambiarla o cancelarla, responde a este mensaje.",
+    "Si necesitas cambiarla o cancelarla, escríbenos por aquí con confianza. ¡Te esperamos! 💖",
   ].join("\n");
 }
 
 export function reminderMessage({ client_name, day, starts, items }: Pick<Appointment, "client_name" | "day" | "starts"> & { items: { name: string }[] }, workerName: string, today: string): string {
   const near = day === today ? "hoy, " : day === addDays(today, 1) ? "mañana, " : "el ";
   return [
-    `Hola, ${firstName(client_name)}. Te recordamos tu cita en *Peque Nails*:`,
+    `Hola, ${firstName(client_name)}. ¡Ya falta poquito para consentirte! 💅 Te recordamos tu cita en *Peque Nails*:`,
     "",
     `*${near.charAt(0).toUpperCase()}${near.slice(1)}${longDay(day)}, ${formatClock(starts)}*`,
     `Con ${workerName}`,
     items.map((i) => i.name).join(" + "),
     "",
-    "¿Nos confirmas que vienes? Si no puedes, avísanos por aquí.",
+    "¿Nos confirmas que vienes? Si se te complica, avísanos por aquí y te buscamos otro momento. ¡Te esperamos! 💖",
   ].join("\n");
 }
 
 export const comeBackMessage = (clientName: string) =>
-  [`Hola, ${firstName(clientName)}. Hace tiempo que no te vemos en *Peque Nails*. ¿Te agendamos una cita?`, "", `Puedes elegir el día y la hora aquí: ${PUBLIC_SITE}/citas`].join("\n");
+  [`Hola, ${firstName(clientName)}. ¡Te extrañamos en *Peque Nails*! 💖 Hace tiempo que no te vemos y nos encantaría volver a consentirte. ¿Te agendamos una cita?`, "", `Elige el día y la hora que más te gusten aquí: ${PUBLIC_SITE}/citas`].join("\n");
 
 type BookedRequest = Pick<Appointment, "client_name" | "day" | "starts"> & { items: { name: string; price_usd: number }[] };
 
 export const requestMessage = ({ client_name, day, starts, items }: BookedRequest, workerName: string) =>
   [
-    `Hola, soy ${client_name.trim()}. Pedí una cita en *Peque Nails*:`,
+    `Hola, soy ${client_name.trim()}. 💅 Acabo de pedir una cita en *Peque Nails*:`,
     "",
     `*${longDay(day)}, ${formatClock(starts)}*`,
     `Con ${workerName}`,
     items.map((i) => i.name).join(" + "),
     `Total: ${formatUsd(totalUsd(items))}`,
     "",
-    "¿Me la confirman?",
+    "¿Me la confirman, por favor? ¡Gracias! 💖",
   ].join("\n");
 
 export const whatsappLink = (phone: string, text: string) => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;

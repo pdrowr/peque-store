@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ClientNameForm } from "@/components/admin/agenda/ClientNameForm";
 import { ClientNote } from "@/components/admin/agenda/ClientNote";
+import { DeleteClient } from "@/components/admin/agenda/DeleteClient";
 import { PhoneForm } from "@/components/admin/agenda/PhoneForm";
 import { getClientFile } from "@/lib/agenda/clientData";
 import { isAway } from "@/lib/agenda/clients";
@@ -32,7 +34,10 @@ export default async function ClientPage({ params }: { params: Promise<{ visita:
         <div>
           <h2>{client.client_name}</h2>
           <p className="adm-muted">{client.client_phone ? formatPhone(client.client_phone) : "Sin WhatsApp"}</p>
-          <PhoneForm groupId={visita} phone={client.client_phone} wholeClient />
+          <span className="cl-edits">
+            <ClientNameForm key={client.client_name} groupId={visita} name={client.client_name} />
+            <PhoneForm groupId={visita} phone={client.client_phone} wholeClient />
+          </span>
         </div>
         {client.client_phone && <a className="btn-mini wa" href={away ? whatsappLink(client.client_phone, comeBackMessage(client.client_name)) : `https://wa.me/${client.client_phone}`} target="_blank" rel="noreferrer">Escribir por WhatsApp</a>}
       </div>
@@ -57,6 +62,7 @@ export default async function ClientPage({ params }: { params: Promise<{ visita:
             ))}
           </ul>
         </section>
+        <DeleteClient groupId={visita} name={client.client_name} appointments={history.length} />
       </div>
     </>
   );

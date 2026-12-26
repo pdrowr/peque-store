@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
-import { book, findOpenDays, manualSchema, moveResult, requiredPhone, slotsSchema, type BookingInput, type BookingResult, type SlotsInput, type SlotsResult } from "@/lib/agenda/booking";
+import { book, clientName, findOpenDays, manualSchema, moveResult, requiredPhone, slotsSchema, type BookingInput, type BookingResult, type SlotsInput, type SlotsResult } from "@/lib/agenda/booking";
 import { getConfig, getVisit } from "@/lib/agenda/data";
 import { MAX_QUANTITY } from "@/lib/agenda/services";
 import { MAX_SPECIAL_DAYS, specialDays } from "@/lib/agenda/specialDays";
@@ -93,6 +94,18 @@ export async function saveClientPhone(input: z.input<typeof phoneSchema>) {
   return mutate(phoneSchema, input, async (supabase, { group_id, phone, whole_client, join }) =>
     supabase.rpc("agenda_set_phone", { p_group: group_id, p_phone: phone, p_whole_client: whole_client, p_join: join })
   );
+}
+
+const renameSchema = z.object({ group_id: uuid, name: clientName, join: z.boolean() });
+
+export async function renameClient(input: z.input<typeof renameSchema>) {
+  return mutate(renameSchema, input, async (supabase, { group_id, name, join }) => supabase.rpc("agenda_rename_client", { p_group: group_id, p_name: name, p_join: join }));
+}
+
+export async function deleteClient(groupId: string) {
+  const result = await mutate(uuid, groupId, async (supabase, id) => supabase.rpc("agenda_delete_client", { p_group: id }));
+  if (!result.ok) return result;
+  redirect("/admin/salon/agenda/clientas");
 }
 
 const noteSchema = z.object({ group_id: uuid, note: z.string().trim().max(1000, "Máximo 1.000 caracteres") });

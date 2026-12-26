@@ -21,12 +21,14 @@ const selection = { workerId: z.string().uuid().nullable(), serviceIds: z.array(
 export const slotsSchema = z.object(selection);
 export type SlotsInput = z.input<typeof slotsSchema>;
 
+export const clientName = z.string().trim().min(2, "Escribe el nombre").max(80);
+
 const base = {
   ...selection,
   quantities: z.record(z.string().uuid(), z.number().int().min(1).max(MAX_QUANTITY)).default({}),
   day: z.string().refine(isDay, "Fecha inválida"),
   starts: z.number().int().min(0).max(1439),
-  name: z.string().trim().min(2, "Escribe el nombre").max(80),
+  name: clientName,
 };
 export const requiredPhone = z.string().max(30).transform((raw, ctx) => {
   const digits = normalizePhone(raw);
