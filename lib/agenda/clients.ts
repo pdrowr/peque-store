@@ -20,15 +20,16 @@ export type ClientVisit = {
   group_id: string;
   client_name: string;
   day: string;
-  starts: number;
+  starts: number | null;
   status: AppointmentStatus;
   worker_names: string | null;
   services: string | null;
   charged_usd: number;
   is_owed: boolean;
+  from_diary: boolean;
 };
 export type ClientAlert = Pick<Client, "note" | "no_shows">;
-export type KnownClient = Pick<Client, "client_key" | "client_name" | "client_phone" | "last_visit">;
+export type KnownClient = Pick<Client, "client_key" | "client_name" | "client_phone" | "last_visit"> & Partial<Pick<Client, "next_visit">>;
 export type PickedClient = { name: string; phone: string | null; isNew: boolean };
 export type Twin = { client: KnownClient; sameFile: boolean; reason: string };
 export type ClientFilter = "all" | "away" | "missed";

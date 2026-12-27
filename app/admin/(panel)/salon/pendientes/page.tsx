@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { LinkClient } from "@/components/admin/salon/LinkClient";
 import { SettleVisit, UndoSettlement } from "@/components/admin/salon/SettleVisit";
+import { getKnownClients } from "@/lib/agenda/clientData";
 import { debtMessage, whatsappLink } from "@/lib/agenda/messages";
 import { visitUsd } from "@/lib/salon/calc";
 import { getDayRate, getPendingReport, getTeam } from "@/lib/salon/data";
 import { dayMonth, daysBetween, today } from "@/lib/salon/dates";
 import { cents, formatMoney, formatUsd, formatVes, rateLabel, sum } from "@/lib/salon/money";
 import { METHODS, type Visit } from "@/lib/salon/types";
+import { clientOf, isFromAgenda } from "@/lib/salon/visitClient";
 import { createClient } from "@/lib/supabase/server";
 
 const waiting = (days: number) => (days === 0 ? "hoy" : days === 1 ? "hace 1 día" : `hace ${days} días`);
@@ -13,12 +16,12 @@ const waiting = (days: number) => (days === 0 ? "hoy" : days === 1 ? "hace 1 dí
 export default async function PendingPage() {
   const supabase = await createClient();
   const now = today();
-  const [{ owed, settled, rates, clients }, { workers, lines }, rate] = await Promise.all([getPendingReport(supabase), getTeam(supabase), getDayRate(supabase, now)]);
+  const [{ owed, settled, rates }, { workers, lines }, rate, clients] = await Promise.all([getPendingReport(supabase), getTeam(supabase), getDayRate(supabase, now), getKnownClients(supabase)]);
 
   const linesOf = (visit: Visit) => [...new Set(visit.salon_charges.map((c) => c.line_id))].flatMap((id) => lines.find((l) => l.id === id) ?? []);
   const servicesOf = (visit: Visit) => linesOf(visit).map((line) => `${workers.find((w) => w.id === line.worker_id)?.name} · ${line.label}`).join(", ");
   const reminderOf = (visit: Visit, usd: number) => {
-    const client = clients.get(visit.id);
+    const client = clientOf(visit);
     const services = [...new Set(linesOf(visit).map((line) => line.label))];
     return { phone: client?.phone ?? null, href: whatsappLink(client?.phone ?? null, debtMessage({ clientName: client?.name ?? visit.description, day: visit.day, services, usd, rate: rate?.rate ?? null })) };
   };
@@ -41,6 +44,7 @@ export default async function PendingPage() {
                       <Link className="adm-strong" href={`/admin/salon?dia=${v.day}`}>{v.description}</Link>
                       <small className="adm-muted">{dayMonth(v.day)} ({waiting(daysBetween(v.day, now))}) · {servicesOf(v)}</small>
                       {!reminder.phone && <small className="adm-muted">Sin WhatsApp guardado: elegirás el contacto al abrirlo.</small>}
+                      <LinkClient visitId={v.id} client={clientOf(v)} fixed={isFromAgenda(v)} clients={clients} />
                     </span>
                     <strong>{formatUsd(debt)}</strong>
                     <a className="btn-mini wa" href={reminder.href} target="_blank" rel="noreferrer" aria-label={`Cobrar a ${v.description} por WhatsApp`}>Cobrar por WhatsApp</a>

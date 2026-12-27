@@ -1,16 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { saveVisit } from "@/app/admin/(panel)/salon/actions";
+import { ClientPicker } from "@/components/booking/ClientPicker";
+import type { KnownClient, PickedClient } from "@/lib/agenda/clients";
 import { amountToInput, cents, formatUsd, formatVes, fromUsd, parseAmount, toUsd } from "@/lib/salon/money";
 import { DEFAULT_METHOD, METHODS, type Charge, type Method, type Visit } from "@/lib/salon/types";
+import { describeVisit, isFromAgenda, serviceText } from "@/lib/salon/visitClient";
 import { AmountInput, MethodSelect } from "./MoneyFields";
 import { useSave } from "./useSave";
 
-export type LineOption = { id: string; name: string; active: boolean };
+export type LineOption = { id: string; name: string; label: string; active: boolean };
 type Entry = { key: number; lineId: string; method: Method; raw: string; saved?: Charge };
 
-type Props = { day: string; rate: number | null; lines: LineOption[]; visit?: Visit; onDone?: () => void };
+type Props = { day: string; rate: number | null; lines: LineOption[]; clients: KnownClient[]; visit?: Visit; onDone?: () => void };
 
 const isVes = (method: Method) => METHODS[method].currency === "VES";
 const chargeToInput = (charge: Charge, rate: number | null) => amountToInput(cents(toUsd(charge.amount, charge.method, rate ?? 1)));
@@ -25,8 +29,11 @@ function initialEntries(lines: LineOption[], rate: number | null, visit?: Visit)
     .map((entry, key) => ({ ...entry, key }));
 }
 
-export function VisitForm({ day, rate, lines, visit, onDone }: Props) {
-  const [description, setDescription] = useState(visit?.description ?? "");
+export function VisitForm({ day, rate, lines, clients, visit, onDone }: Props) {
+  const saved = visit?.client_name ? { name: visit.client_name, phone: visit.client_phone ?? null, isNew: false } : null;
+  const [client, setClient] = useState<PickedClient | null>(saved);
+  const [picking, setPicking] = useState(false);
+  const [description, setDescription] = useState(visit ? (saved ? serviceText(visit.description, saved.name) : visit.description) : "");
   const [entries, setEntries] = useState(() => initialEntries(lines, rate, visit));
   const [isCredit, setIsCredit] = useState(visit?.is_credit ?? false);
   const { error, setError, pending, save } = useSave();
@@ -49,21 +56,33 @@ export function VisitForm({ day, rate, lines, visit, onDone }: Props) {
   };
   const total = cents(filled.reduce((acc, e) => acc + (parseAmount(e.raw) ?? 0), 0));
 
+  const pick = (next: PickedClient | null) => {
+    setClient(next);
+    setPicking(!next);
+    if (next && !client) setDescription(serviceText(description, next.name));
+  };
+  const typeInstead = () => { setClient(null); setPicking(false); };
+  const booked = client && clients.find((c) => c.client_name === client.name && c.client_phone === client.phone)?.next_visit === day;
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (filled.some((e) => !parseAmount(e.raw))) { setError("Hay un precio que no se entiende. Escríbelo en dólares, por ejemplo 15 o 15,50"); return; }
     if (filled.some((e) => amountOf(e) == null)) { setError("Falta la tasa del día para convertir a bolívares."); return; }
+    if (picking) { setError("Elige la clienta, o toca «Escribir sin elegir»."); return; }
+    const text = client ? describeVisit(client.name, description, filled.map((e) => lines.find((l) => l.id === e.lineId)?.label ?? "")) : description;
+    if (client && text === client.name.trim()) { setError("Escribe el servicio o un precio."); return; }
     if (isCredit && filled.length === 0) { setError("Escribe cuánto queda debiendo"); return; }
     save(
       () => saveVisit({
         id: visit?.id ?? null,
         day,
-        description,
+        description: text,
+        client: client && { name: client.name, phone: client.phone },
         is_credit: isCredit,
         charges: filled.map((e) => ({ line_id: e.lineId, method: e.method, amount: amountOf(e)! })),
       }),
       () => {
-        if (!visit) { setDescription(""); setIsCredit(false); setEntries(initialEntries(lines, rate)); }
+        if (!visit) { setDescription(""); setClient(null); setIsCredit(false); setEntries(initialEntries(lines, rate)); }
         onDone?.();
       }
     );
@@ -72,9 +91,13 @@ export function VisitForm({ day, rate, lines, visit, onDone }: Props) {
   const fieldId = `sal-desc-${visit?.id ?? "nueva"}`;
   return (
     <form onSubmit={submit} className="sal-form">
-      <div className="fld">
-        <label htmlFor={fieldId}>Clienta y servicio</label>
-        <input id={fieldId} required maxLength={160} autoComplete="off" placeholder="Carla M.S + P.S" value={description} onChange={(e) => setDescription(e.target.value)} />
+      {(client || picking) && <ClientPicker title="¿Quién vino?" clients={clients} picked={client} onPick={pick} />}
+      {picking && <button type="button" className="adm-link-btn sal-type" onClick={typeInstead}>Escribir sin elegir</button>}
+      {booked && !visit && <p className="adm-muted">{client.name} tiene una cita este día. Si es esta visita, pásala al Diario <Link href={`/admin/salon/agenda?dia=${day}`}>desde la agenda</Link> para no contarla dos veces.</p>}
+      {!client && !picking && !(visit && isFromAgenda(visit)) && <button type="button" className="btn-mini ghost sal-pick" onClick={() => setPicking(true)}>Elegir clienta de la lista</button>}
+      <div className="fld" hidden={picking}>
+        <label htmlFor={fieldId}>{client ? "Servicio (opcional)" : "Clienta y servicio"}</label>
+        <input id={fieldId} required={!client && !picking} maxLength={client ? 78 : 160} autoComplete="off" placeholder={client ? "M.S + P.S" : "Carla M.S + P.S"} value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
       <div className="sal-entries">
         {entries.map((entry, i) => {

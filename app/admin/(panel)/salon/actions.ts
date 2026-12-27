@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { optionalPhone } from "@/lib/agenda/booking";
+import { clientName, optionalPhone } from "@/lib/agenda/booking";
 import { addDays, dayMonth, isDay, today, weekStart } from "@/lib/salon/dates";
 import { ensureDay, fillMissingBcv, getWeekPayroll } from "@/lib/salon/data";
 import { cents } from "@/lib/salon/money";
@@ -42,10 +42,13 @@ export async function saveRate(input: z.input<typeof rateSchema>) {
   });
 }
 
+const pickedClient = z.object({ name: clientName, phone: z.string().nullable().transform((p) => (p ? `+${p}` : "")).pipe(optionalPhone) }).nullable();
+
 const visitSchema = z.object({
   id: uuid.nullable(),
   day,
   description: text(160),
+  client: pickedClient,
   is_credit: z.boolean(),
   charges: z.array(z.object({ line_id: uuid, method, amount })).max(40),
 }).refine((v) => !v.is_credit || v.charges.length > 0, "Escribe cuánto queda debiendo");
@@ -53,7 +56,16 @@ const visitSchema = z.object({
 export async function saveVisit(input: z.input<typeof visitSchema>) {
   return mutate(visitSchema, input, async (supabase, data) => {
     await ensureDay(supabase, data.day);
-    return supabase.rpc("salon_save_visit", { p_id: data.id, p_day: data.day, p_description: data.description, p_charges: data.charges, p_is_credit: data.is_credit });
+    return supabase.rpc("salon_save_visit", { p_id: data.id, p_day: data.day, p_description: data.description, p_charges: data.charges, p_is_credit: data.is_credit, p_client_name: data.client?.name ?? null, p_client_phone: data.client?.phone ?? null });
+  });
+}
+
+const linkSchema = z.object({ id: uuid, client: pickedClient });
+
+export async function linkVisitClient(input: z.input<typeof linkSchema>) {
+  return mutate(linkSchema, input, async (supabase, { id, client }) => {
+    const { error, count } = await supabase.from("salon_visits").update({ client_name: client?.name ?? null, client_phone: client?.phone ?? null }, { count: "exact" }).eq("id", id);
+    return error ? { error } : count ? undefined : notFound;
   });
 }
 

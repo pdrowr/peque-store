@@ -34,6 +34,9 @@ export type Visit = {
   settled_on: string | null;
   settled_method: Method | null;
   settled_amount: number | null;
+  client_name?: string | null;
+  client_phone?: string | null;
+  agenda_appointments?: { group_id: string; client_name: string; client_phone: string | null }[];
   salon_charges: Charge[];
 };
 export type Expense = { id: string; day: string; description: string; method: Method; amount: number };

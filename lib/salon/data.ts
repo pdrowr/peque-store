@@ -16,7 +16,7 @@ const unwrap = <T>({ data, error }: Result<T>): T => {
 
 const DAY_COLUMNS = "day, rate_kind, rate, is_custom, bcv_usd, bcv_eur, counted_usd, counted_ves";
 
-const VISIT_COLUMNS = "id, day, description, is_credit, settled_on, settled_method, settled_amount, salon_charges(id, line_id, method, amount)";
+const VISIT_COLUMNS = "id, day, description, is_credit, settled_on, settled_method, settled_amount, client_name, client_phone, salon_charges(id, line_id, method, amount), agenda_appointments(group_id, client_name, client_phone)";
 
 export type DayRate = Day & { source: "saved" | "bcv" | "custom" | "previous" };
 
@@ -98,20 +98,15 @@ export async function getMonthReport(supabase: Client, month: string): Promise<M
 
 const SETTLED_SHOWN = 30;
 
-export type VisitClient = { name: string; phone: string | null };
-
-export async function getPendingReport(supabase: Client): Promise<{ owed: Visit[]; settled: Visit[]; rates: RateByDay; clients: Map<string, VisitClient> }> {
+export async function getPendingReport(supabase: Client): Promise<{ owed: Visit[]; settled: Visit[]; rates: RateByDay }> {
   const [owedResult, settledResult] = await Promise.all([
     supabase.from("salon_visits").select(VISIT_COLUMNS).eq("is_credit", true).is("settled_on", null).order("day").order("created_at"),
     supabase.from("salon_visits").select(VISIT_COLUMNS).not("settled_on", "is", null).order("settled_on", { ascending: false }).limit(SETTLED_SHOWN),
   ]);
   const [owed, settled] = [unwrap<Visit[]>(owedResult), unwrap<Visit[]>(settledResult)];
   const days = [...new Set([...owed, ...settled].map((v) => v.day))];
-  const [rates, booked] = await Promise.all([
-    days.length === 0 ? [] : supabase.from("salon_days").select("day, rate").in("day", days).then((r) => unwrap<Pick<Day, "day" | "rate">[]>(r)),
-    owed.length === 0 ? [] : supabase.from("agenda_appointments").select("visit_id, client_name, client_phone").in("visit_id", owed.map((v) => v.id)).then((r) => unwrap<{ visit_id: string; client_name: string; client_phone: string | null }[]>(r)),
-  ]);
-  return { owed, settled, rates: ratesByDay(rates), clients: new Map(booked.map((b) => [b.visit_id, { name: b.client_name, phone: b.client_phone }])) };
+  const rates = days.length === 0 ? [] : unwrap<Pick<Day, "day" | "rate">[]>(await supabase.from("salon_days").select("day, rate").in("day", days));
+  return { owed, settled, rates: ratesByDay(rates) };
 }
 
 export async function isDayClosed(supabase: Client, day: string): Promise<boolean> {

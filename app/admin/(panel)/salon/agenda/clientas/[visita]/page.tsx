@@ -53,16 +53,16 @@ export default async function ClientPage({ params }: { params: Promise<{ visita:
             {history.map((v) => (
               <li key={v.group_id}>
                 <span className="sal-item">
-                  <Link className="adm-strong" href={`/admin/salon/agenda?dia=${v.day}`}>{dayMonthYear(v.day)}, {formatClock(v.starts)}</Link>
+                  <Link className="adm-strong" href={v.from_diary ? `/admin/salon?dia=${v.day}` : `/admin/salon/agenda?dia=${v.day}`}>{dayMonthYear(v.day)}{v.starts !== null && `, ${formatClock(v.starts)}`}</Link>
                   <small>{v.services}</small>
-                  <small className="adm-muted">Con {v.worker_names}{v.client_name !== client.client_name && ` · A nombre de ${v.client_name}`}</small>
+                  <small className="adm-muted">{[v.worker_names && `Con ${v.worker_names}`, v.from_diary && "Anotada en el Diario"].filter(Boolean).join(" · ")}{v.client_name !== client.client_name && ` · A nombre de ${v.client_name}`}</small>
                 </span>
                 <span className="cl-result"><span className={`ag-state ${v.status}`}>{STATUS_LABEL[v.status]}</span>{v.charged_usd > 0 && <strong>{formatUsd(v.charged_usd)}</strong>}{v.is_owed && <small className="sal-diff">Pendiente</small>}</span>
               </li>
             ))}
           </ul>
         </section>
-        <DeleteClient groupId={visita} name={client.client_name} appointments={history.length} />
+        <DeleteClient groupId={visita} name={client.client_name} appointments={history.filter((v) => !v.from_diary).length} />
       </div>
     </>
   );

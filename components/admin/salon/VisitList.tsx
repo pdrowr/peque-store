@@ -2,17 +2,20 @@
 
 import { useState } from "react";
 import { deleteVisit } from "@/app/admin/(panel)/salon/actions";
+import type { KnownClient } from "@/lib/agenda/clients";
 import { isOwed, visitUsd } from "@/lib/salon/calc";
 import { dayMonth } from "@/lib/salon/dates";
 import { formatMoney } from "@/lib/salon/money";
 import { METHODS, type Visit } from "@/lib/salon/types";
+import { clientOf, isFromAgenda } from "@/lib/salon/visitClient";
 import { DeleteButton } from "./DeleteButton";
+import { LinkClient } from "./LinkClient";
 import { SettleVisit, UndoSettlement } from "./SettleVisit";
 import { VisitForm, type LineOption } from "./VisitForm";
 
-type Props = { day: string; rate: number | null; lines: LineOption[]; visits: Visit[]; locked: boolean };
+type Props = { day: string; rate: number | null; lines: LineOption[]; clients: KnownClient[]; visits: Visit[]; locked: boolean };
 
-export function VisitList({ day, rate, lines, visits, locked }: Props) {
+export function VisitList({ day, rate, lines, clients, visits, locked }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const nameOf = (id: string) => lines.find((l) => l.id === id)?.name ?? "—";
   if (visits.length === 0) return <p className="adm-muted">Aún no hay clientas registradas este día.</p>;
@@ -21,7 +24,7 @@ export function VisitList({ day, rate, lines, visits, locked }: Props) {
       {visits.map((visit) => (
         <li key={visit.id}>
           {editing === visit.id ? (
-            <VisitForm day={day} rate={rate} lines={lines} visit={visit} onDone={() => setEditing(null)} />
+            <VisitForm day={day} rate={rate} lines={lines} clients={clients} visit={visit} onDone={() => setEditing(null)} />
           ) : (
             <>
               <div className="sal-visit-head">
@@ -42,6 +45,7 @@ export function VisitList({ day, rate, lines, visits, locked }: Props) {
                   ))}
                 </ul>
               )}
+              <LinkClient visitId={visit.id} client={clientOf(visit)} fixed={isFromAgenda(visit)} clients={clients} />
               {isOwed(visit) && <div className="sal-visit-pay"><SettleVisit id={visit.id} name={visit.description} serviceDay={visit.day} debtUsd={rate ? visitUsd(visit, { [day]: rate }) : 0} rate={rate} /></div>}
               {visit.settled_on && <div className="sal-visit-pay"><UndoSettlement id={visit.id} name={visit.description} /></div>}
             </>

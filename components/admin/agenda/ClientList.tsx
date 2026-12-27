@@ -14,7 +14,7 @@ const FILTERS: { key: ClientFilter; label: string }[] = [
 ];
 
 const EMPTY: Record<ClientFilter, string> = {
-  all: "Todavía no hay clientas. Aparecen aquí al agendar su primera cita.",
+  all: "Todavía no hay clientas. Aparecen aquí al agendar una cita o al elegirlas en el Diario.",
   away: "Nadie lleva más de un mes sin venir.",
   missed: "Ninguna clienta ha faltado.",
 };

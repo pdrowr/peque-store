@@ -1,15 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAll } from "@/lib/fetchAll";
-import type { Client, ClientAlert, ClientVisit } from "./clients";
+import type { Client, ClientAlert, ClientVisit, KnownClient } from "./clients";
 
 const CLIENT_COLUMNS = "client_key, latest_group_id, client_name, client_phone, visits, no_shows, last_visit, next_visit, spent_usd, owed_usd, note";
-const VISIT_COLUMNS = "group_id, client_name, day, starts, status, worker_names, services, charged_usd, is_owed";
+const VISIT_COLUMNS = "group_id, client_name, day, starts, status, worker_names, services, charged_usd, is_owed, from_diary";
 
 export const getClients = (supabase: SupabaseClient): Promise<Client[]> =>
   fetchAll<Client>((from, to) => supabase.from("agenda_clients").select(CLIENT_COLUMNS).order("client_name").order("client_key").range(from, to));
 
+export const getKnownClients = async (supabase: SupabaseClient): Promise<KnownClient[]> =>
+  (await getClients(supabase)).map(({ client_key, client_name, client_phone, last_visit, next_visit }) => ({ client_key, client_name, client_phone, last_visit, next_visit }));
+
 export async function getClientFile(supabase: SupabaseClient, groupId: string): Promise<{ client: Client; history: ClientVisit[] } | null> {
-  const owner = await supabase.from("agenda_appointments").select("client_key").eq("group_id", groupId).limit(1).maybeSingle();
+  const owner = await supabase.from("agenda_client_visits").select("client_key").eq("group_id", groupId).maybeSingle();
   if (owner.error) throw new Error(owner.error.message);
   if (!owner.data) return null;
   const key = owner.data.client_key;

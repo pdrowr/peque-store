@@ -114,7 +114,7 @@ const noteSchema = z.object({ group_id: uuid, note: z.string().trim().max(1000, 
 
 export async function saveClientNote(input: z.input<typeof noteSchema>) {
   return mutate(noteSchema, input, async (supabase, { group_id, note }) => {
-    const { data, error } = await supabase.from("agenda_appointments").select("client_key").eq("group_id", group_id).limit(1).maybeSingle();
+    const { data, error } = await supabase.from("agenda_client_visits").select("client_key").eq("group_id", group_id).maybeSingle();
     if (error) return { error };
     if (!data) return notFound;
     if (!note) return supabase.from("agenda_client_notes").delete().eq("client_key", data.client_key);
