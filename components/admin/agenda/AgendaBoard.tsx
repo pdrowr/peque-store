@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { saveWorkerOrder } from "@/app/admin/(panel)/salon/actions";
 import { useSave } from "@/components/admin/salon/useSave";
 import type { ClientAlert } from "@/lib/agenda/clients";
@@ -63,10 +63,15 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
   const [ordering, setOrdering] = useState(false);
   const { error: orderError, pending: savingOrder, save: saveOrder } = useSave();
   const detail = useRef<HTMLElement>(null);
-  const select = (id: string) => {
-    setSelectedId(id);
+  const showDetail = () => {
     if (window.matchMedia(STACKED).matches) requestAnimationFrame(() => detail.current?.scrollIntoView({ behavior: "smooth" }));
   };
+  const select = (id: string) => {
+    setSelectedId(id);
+    showDetail();
+  };
+  const openedFromLink = initial !== null && selected?.id === initial;
+  useEffect(() => { if (openedFromLink) showDetail(); }, [openedFromLink]);
 
   const columns = workers
     .map((worker) => ({ worker, shifts: worker.active ? shiftsFor(worker.id, day, schedule) : [], items: live.filter((a) => a.worker_id === worker.id) }))
@@ -102,7 +107,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
       {requests.length > 0 && (
         <section className="ag-queue" aria-label="Solicitudes por aprobar">
           <h2>{plural(requests.length, "solicitud por aprobar", "solicitudes por aprobar")}</h2>
-          {requests.map((r) => <Link key={r.id} href={`/admin/salon/agenda?dia=${r.day}&cita=${r.id}`} scroll={false}><strong>{r.client_name}</strong> · {longDay(r.day)}, {formatClock(r.starts)}</Link>)}
+          {requests.map((r) => <Link key={r.id} href={`/admin/salon/agenda?dia=${r.day}&cita=${r.id}`} scroll={false} onClick={() => { if (r.day === day) select(r.id); }}><strong>{r.client_name}</strong> · {longDay(r.day)}, {formatClock(r.starts)}</Link>)}
         </section>
       )}
       <div className="adm-two ag-two">
