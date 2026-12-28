@@ -29,16 +29,17 @@ export async function sendToDevices(supabase: SupabaseClient, devices: Device[],
   return results.filter((r) => r.status === "fulfilled").length;
 }
 
-export async function notifyAdmins(supabase: SupabaseClient, message: PushMessage): Promise<void> {
-  if (!pushPublicKey()) return;
+export async function notifyAdmins(supabase: SupabaseClient, message: PushMessage): Promise<number> {
+  if (!pushPublicKey()) return 0;
   try {
     const admins = await supabase.from("profiles").select("id").eq("role", "admin");
     if (admins.error) throw new Error(admins.error.message);
-    if (admins.data.length === 0) return;
+    if (admins.data.length === 0) return 0;
     const devices = await supabase.from("push_devices").select("endpoint, p256dh, auth").in("user_id", admins.data.map((a) => a.id));
     if (devices.error) throw new Error(devices.error.message);
-    await sendToDevices(supabase, devices.data, message);
+    return await sendToDevices(supabase, devices.data, message);
   } catch (e) {
     console.error("notifyAdmins failed:", e instanceof Error ? e.message : e);
+    return 0;
   }
 }
