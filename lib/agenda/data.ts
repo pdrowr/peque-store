@@ -54,7 +54,7 @@ async function withItems(supabase: SupabaseClient, result: Result): Promise<Grou
   const appointments = unwrap<Omit<GroupedAppointment, "items">[]>(result);
   if (appointments.length === 0) return [];
   const items = unwrap<BookedItem[]>(
-    await supabase.from("agenda_items").select("id, appointment_id, service_id, line_id, name, minutes, quantity, price_usd").in("appointment_id", appointments.map((a) => a.id)).order("name")
+    await supabase.from("agenda_items").select("id, appointment_id, service_id, line_id, name, minutes, quantity, price_usd, is_split").in("appointment_id", appointments.map((a) => a.id)).order("name")
   );
   return appointments.map((a) => ({ ...a, items: items.filter((i) => i.appointment_id === a.id) }));
 }

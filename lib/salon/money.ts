@@ -4,6 +4,11 @@ export const cents = (n: number) => Math.round(Number((n * 100).toFixed(6))) / 1
 
 export const sum = (values: number[]) => cents(values.reduce((a, b) => a + b, 0));
 
+export const halves = (amount: number): [number, number] => {
+  const second = Math.floor(Math.round(amount * 100) / 2) / 100;
+  return [cents(amount - second), second];
+};
+
 export const toUsd = (amount: number, method: Method, rate: number) =>
   METHODS[method].currency === "USD" ? amount : amount / rate;
 

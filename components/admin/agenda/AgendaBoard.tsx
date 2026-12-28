@@ -10,7 +10,7 @@ import { totalUsd } from "@/lib/agenda/messages";
 import { freeBlocks, lanesFor, shiftsFor, type Schedule } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
 import { HOLDS_SLOT, type Exception, type GroupedAppointment, type Service, type Shift, type WorkerHours } from "@/lib/agenda/types";
-import { oncePerVisit } from "@/lib/agenda/visit";
+import { joinNames, oncePerVisit } from "@/lib/agenda/visit";
 import { longDay } from "@/lib/salon/dates";
 import { formatUsd, sum } from "@/lib/salon/money";
 import { moveTo } from "@/lib/salon/order";
@@ -55,11 +55,11 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
   const dropped = oncePerVisit(appointments.filter((a) => !HOLDS_SLOT.includes(a.status)));
   const [selectedId, setSelectedId] = useState(initial ?? live.find((a) => a.status === "pending")?.id ?? live[0]?.id ?? null);
   const selected = appointments.find((a) => a.id === selectedId);
-  const partnerOf = (a: GroupedAppointment) => appointments.find((o) => o.group_id === a.group_id && o.id !== a.id) ?? null;
+  const partnersOf = (a: GroupedAppointment) => appointments.filter((o) => o.group_id === a.group_id && o.id !== a.id);
   const during = (a: GroupedAppointment) => live.filter((o) => o.group_id !== a.group_id && o.starts < a.ends && o.ends > a.starts);
   const busyDuring = (a: GroupedAppointment) => during(a).filter((o) => !o.shared).map((o) => o.worker_id);
-  const crossedWith = (a: GroupedAppointment) => [a, partnerOf(a)].flatMap((part) => (part && HOLDS_SLOT.includes(part.status) ? during(part).filter((o) => o.worker_id === part.worker_id) : []));
-  const partnerName = (a: GroupedAppointment) => workers.find((w) => w.id === partnerOf(a)?.worker_id)?.name;
+  const crossedWith = (a: GroupedAppointment) => [a, ...partnersOf(a)].flatMap((part) => (HOLDS_SLOT.includes(part.status) ? during(part).filter((o) => o.worker_id === part.worker_id) : []));
+  const partnerName = (a: GroupedAppointment) => joinNames(partnersOf(a).map((p) => nameOf(p.worker_id)));
   const [ordering, setOrdering] = useState(false);
   const { error: orderError, pending: savingOrder, save: saveOrder } = useSave();
   const detail = useRef<HTMLElement>(null);
@@ -92,7 +92,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
       const appointment = live.find((a) => a.id === id);
       const worker = workers.find((w) => w.id === workerId);
       if (!appointment || !worker) return null;
-      return planDrop({ appointment, partner: partnerOf(appointment), others: live.filter((o) => o.group_id !== appointment.group_id), worker, wanted, workers, services, lines, schedule, feetWorkerId });
+      return planDrop({ appointment, partner: partnersOf(appointment), others: live.filter((o) => o.group_id !== appointment.group_id), worker, wanted, workers, services, lines, schedule, feetWorkerId });
     },
     onDrop: (target) => {
       setRefused(target.problem);
@@ -169,7 +169,7 @@ export function AgendaBoard({ day, today, initial, workers, lines, services, app
         </section>
         <aside ref={detail} className="adm-panel" aria-label="Cita seleccionada">
           {selected
-            ? <AppointmentPanel key={`${selected.id}-${partnerOf(selected)?.worker_id}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} client={clients[selected.group_id] ?? null} partner={partnerOf(selected)} workers={workers} lines={lines} services={services} schedule={schedule} blocks={blocks} today={today} busyWorkers={busyDuring(selected)} feetWorkerId={feetWorkerId} crossed={crossedWith(selected)} dayClosed={dayClosed} />
+            ? <AppointmentPanel key={`${selected.id}-${partnersOf(selected).map((p) => p.worker_id)}-${selected.status}-${selected.worker_id}-${selected.starts}`} appointment={selected} client={clients[selected.group_id] ?? null} partners={partnersOf(selected)} workers={workers} lines={lines} services={services} schedule={schedule} blocks={blocks} today={today} busyWorkers={busyDuring(selected)} feetWorkerId={feetWorkerId} crossed={crossedWith(selected)} dayClosed={dayClosed} />
             : <p className="adm-muted">{live.length === 0 ? "Todavía no hay citas para este día." : "Toca una cita para verla."}</p>}
         </aside>
       </div>

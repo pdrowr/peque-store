@@ -21,7 +21,7 @@ export type Appointment = {
   visit_id: string | null;
   items: AppointmentItem[];
 };
-export type BookedItem = AppointmentItem & { quantity: number };
+export type BookedItem = AppointmentItem & { quantity: number; is_split?: boolean };
 export type GroupedAppointment = Omit<Appointment, "items"> & { group_id: string; shared?: boolean; reminded_at?: string | null; items: BookedItem[] };
 export type Busy = { worker_id: string; day: string; starts: number; ends: number };
 

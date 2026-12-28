@@ -11,6 +11,7 @@ import { pickPeople, planVisit, sharesSlot } from "./visit";
 
 export const TAKEN = "Esa hora ya no está libre. Elige otra.";
 const OVERLAP_CODE = "23P01";
+const TWICE_CODE = "23505";
 const CHECK_CODE = "23514";
 const RAISED_CODE = "P0001";
 
@@ -102,6 +103,7 @@ export async function book(supabase: SupabaseClient, input: z.output<typeof manu
 
 export function moveResult(error: { code?: string; message: string } | null) {
   if (error?.code === OVERLAP_CODE) return { error: { message: "Esa persona ya tiene una cita a esa hora." } };
+  if (error?.code === TWICE_CODE) return { error: { message: "Esa persona ya atiende otra parte de esta cita." } };
   if (error?.code === CHECK_CODE) return { error: { message: "La cita terminaría después de la medianoche." } };
   return { error };
 }

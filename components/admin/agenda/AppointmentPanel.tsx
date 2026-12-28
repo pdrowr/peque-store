@@ -23,7 +23,7 @@ import { VisitServices } from "./VisitServices";
 type Props = {
   appointment: GroupedAppointment;
   client: ClientAlert | null;
-  partner: GroupedAppointment | null;
+  partners: GroupedAppointment[];
   workers: Worker[];
   lines: Line[];
   services: Service[];
@@ -36,7 +36,7 @@ type Props = {
   dayClosed: boolean;
 };
 
-export function AppointmentPanel({ appointment, client, partner, workers, lines, services, schedule, blocks, today, busyWorkers, feetWorkerId, crossed, dayClosed }: Props) {
+export function AppointmentPanel({ appointment, client, partners, workers, lines, services, schedule, blocks, today, busyWorkers, feetWorkerId, crossed, dayClosed }: Props) {
   const router = useRouter();
   const { error, setError, pending, save } = useSave();
   const [day, setDay] = useState(appointment.day);
@@ -51,11 +51,13 @@ export function AppointmentPanel({ appointment, client, partner, workers, lines,
   const nameOf = (workerKey: string) => workers.find((w) => w.id === workerKey)?.name ?? "—";
   const open = status === "pending" || status === "confirmed";
   const moved = day !== appointment.day || starts !== appointment.starts || workerId !== appointment.worker_id;
-  const visit = wholeVisit(partner ? [appointment, partner] : [appointment], nameOf);
+  const parts = [appointment, ...partners];
+  const partnerNames = joinNames(partners.map((p) => nameOf(p.worker_id)));
+  const visit = wholeVisit(parts, nameOf);
   const offeredBy = (id: string) => (day ? startsOf(shiftsFor(id, day, schedule)) : []);
   const times = [...new Set([...blocks, appointment.starts])].sort((a, b) => a - b);
-  const outside = moved ? [workerId, ...(partner ? [partner.worker_id] : [])].filter((id) => !offeredBy(id).includes(starts)) : [];
-  const feetPerson = [appointment, ...(partner ? [partner] : [])].find((p) => p.items.some((i) => services.find((s) => s.id === i.service_id)?.category === FEET));
+  const outside = moved ? [workerId, ...partners.map((p) => p.worker_id)].filter((id) => !offeredBy(id).includes(starts)) : [];
+  const feetPeople = parts.filter((p) => p.items.some((i) => services.find((s) => s.id === i.service_id)?.category === FEET));
   const linkFor = (next: AppointmentStatus) => (client_phone ? whatsappLink(client_phone, appointmentMessage({ ...visit.appointment, status: next }, visit.workerName)) : null);
 
   const saveAndNotify = (run: () => Promise<SalonResult>, next: AppointmentStatus) => {
@@ -85,7 +87,7 @@ export function AppointmentPanel({ appointment, client, partner, workers, lines,
     return (
       <div className="ag-panel">
         <h2>Servicios de {client_name}</h2>
-        <VisitServices parts={partner ? [appointment, partner] : [appointment]} workers={workers} lines={lines} services={services} busyWorkers={busyWorkers} feetWorkerId={feetWorkerId} onDone={() => setEditing(false)} />
+        <VisitServices parts={parts} workers={workers} lines={lines} services={services} busyWorkers={busyWorkers} feetWorkerId={feetWorkerId} onDone={() => setEditing(false)} />
       </div>
     );
   }
@@ -124,10 +126,10 @@ export function AppointmentPanel({ appointment, client, partner, workers, lines,
           </label>
           <label className="ag-field"><span className="ag-label">Con</span>
             <select className="adm-input" value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
-              {workers.filter((w) => w.id === appointment.worker_id || (w.id !== partner?.worker_id && canAttend(w, items, services, lines))).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+              {workers.filter((w) => w.id === appointment.worker_id || (!partners.some((p) => p.worker_id === w.id) && canAttend(w, items, services, lines))).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
           </label>
-          {partner && <p className="adm-muted wide">El día y la hora cambian para las dos. Para cambiar a {nameOf(partner.worker_id)}, toca su parte en el calendario.</p>}
+          {partners.length > 0 && <p className="adm-muted wide">El día y la hora cambian para todas. Para cambiar a {partnerNames}, toca su parte en el calendario.</p>}
           {outside.map((id) => <p key={id} className="adm-muted wide">{nameOf(id)} no tiene ese bloque ese día ({blocksLabel(offeredBy(id))}). Puedes guardarla igual.</p>)}
           {moved && <button type="submit" className="btn-primary wide" disabled={pending}>{pending ? "Guardando…" : "Guardar cambio"}</button>}
         </form>
@@ -137,7 +139,7 @@ export function AppointmentPanel({ appointment, client, partner, workers, lines,
 
       {error && <p className="fld-err" role="alert">{error}</p>}
 
-      {status === "pending" && !moved && feetPerson && crossed.length === 0 && <p className="adm-muted">Los pies están asignados a {nameOf(feetPerson.worker_id)}. Si los hará otra persona, cámbialo en «Editar servicios» antes de aprobar.</p>}
+      {status === "pending" && !moved && feetPeople.length > 0 && crossed.length === 0 && <p className="adm-muted">Los pies están asignados a {joinNames(feetPeople.map((p) => nameOf(p.worker_id)))}. Si los hará otra persona o se harán entre dos, cámbialo en «Editar servicios» antes de aprobar.</p>}
 
       {status === "pending" && !moved && (
         <button type="button" className="btn-primary ok" disabled={pending} onClick={() => saveAndNotify(() => approveAppointment(id), "confirmed")}>{client_phone ? "Aprobar y avisar por WhatsApp" : "Aprobar"}</button>

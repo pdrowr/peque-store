@@ -6,6 +6,7 @@ import { saveVisit } from "@/app/admin/(panel)/salon/actions";
 import { ClientPicker } from "@/components/booking/ClientPicker";
 import type { KnownClient, PickedClient } from "@/lib/agenda/clients";
 import { amountToInput, cents, formatUsd, formatVes, fromUsd, parseAmount, toUsd } from "@/lib/salon/money";
+import { feetPartners, splitFeet } from "@/lib/salon/splitFeet";
 import { DEFAULT_METHOD, METHODS, type Charge, type Method, type Visit } from "@/lib/salon/types";
 import { describeVisit, isFromAgenda, serviceText } from "@/lib/salon/visitClient";
 import { AmountInput, MethodSelect } from "./MoneyFields";
@@ -105,6 +106,7 @@ export function VisitForm({ day, rate, lines, clients, visit, onDone }: Props) {
           const first = entries[i - 1]?.lineId !== entry.lineId;
           const last = entries[i + 1]?.lineId !== entry.lineId;
           const amount = amountOf(entry);
+          const partners = last ? feetPartners(entries, lines, entry.lineId) : [];
           return (
             <div key={entry.key} className="sal-entry">
               <span className="sal-entry-name">{first ? name : ""}</span>
@@ -114,6 +116,12 @@ export function VisitForm({ day, rate, lines, clients, visit, onDone }: Props) {
                 {entry.raw.trim() !== "" && isVes(entry.method) && (amount == null ? "?" : `= ${formatVes(amount)}`)}
                 {last && entry.raw.trim() !== "" && <button type="button" className="adm-link-btn" onClick={() => addPayment(entry)}>+ otro pago</button>}
               </span>
+              {partners.length > 0 && (
+                <select className="adm-input sal-split" aria-label={`Dividir ${name} con otra persona`} value="" onChange={(e) => setEntries((all) => splitFeet(all, entry.lineId, e.target.value))}>
+                  <option value="" disabled>¿Lo hicieron entre dos? Dividir con…</option>
+                  {partners.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                </select>
+              )}
             </div>
           );
         })}

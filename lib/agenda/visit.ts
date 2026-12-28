@@ -1,4 +1,5 @@
-import type { BookedItem, GroupedAppointment, MinutesBy, PublicService } from "./types";
+import { sum } from "@/lib/salon/money";
+import type { GroupedAppointment, MinutesBy, PublicService } from "./types";
 
 export const FEET = "Pies";
 export const HANDS = "Manos";
@@ -64,9 +65,14 @@ export function keepPossible<T extends Choice>(chosen: T[], workerId: string | n
 
 export const oncePerVisit = <T extends { group_id: string }>(rows: T[]): T[] => rows.filter((row, i) => rows.findIndex((r) => r.group_id === row.group_id) === i);
 
-export const joinNames = (names: string[]) => names.join(" y ");
+export const joinNames = (names: string[]) => (names.length > 2 ? [names.slice(0, -1).join(", "), names.at(-1)] : names).join(" y ");
 
 export function wholeVisit(parts: GroupedAppointment[], nameOf: (workerId: string) => string): { appointment: GroupedAppointment; workerName: string } {
-  const label = (part: GroupedAppointment) => (item: BookedItem) => (parts.length > 1 ? { ...item, name: `${item.name} (${nameOf(part.worker_id)})` } : item);
-  return { appointment: { ...parts[0], ends: Math.max(...parts.map((p) => p.ends)), items: parts.flatMap((p) => p.items.map(label(p))) }, workerName: joinNames(parts.map((p) => nameOf(p.worker_id))) };
+  const shares = parts.flatMap((p) => p.items.map((item) => ({ item, service: item.is_split ? item.service_id ?? item.name : `${p.id}-${item.id}`, workerName: nameOf(p.worker_id) })));
+  const items = [...new Set(shares.map((s) => s.service))].map((service) => {
+    const own = shares.filter((s) => s.service === service);
+    const { item } = own[0];
+    return { ...item, name: parts.length > 1 ? `${item.name} (${joinNames(own.map((s) => s.workerName))})` : item.name, price_usd: sum(own.map((s) => s.item.price_usd)) };
+  });
+  return { appointment: { ...parts[0], ends: Math.max(...parts.map((p) => p.ends)), items }, workerName: joinNames(parts.map((p) => nameOf(p.worker_id))) };
 }

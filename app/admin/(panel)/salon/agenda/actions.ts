@@ -132,7 +132,7 @@ export async function moveAppointment(input: z.input<typeof moveSchema>) {
 
 const servicesSchema = z.object({
   id: uuid,
-  items: z.array(z.object({ service_id: uuid, worker_id: uuid, quantity: z.number().int().min(1).max(MAX_QUANTITY) })).min(1, "Elige al menos un servicio").max(20, "Elige máximo 20 servicios"),
+  items: z.array(z.object({ service_id: uuid, worker_id: uuid, quantity: z.number().int().min(1).max(MAX_QUANTITY) })).min(1, "Elige al menos un servicio").max(40, "Elige menos servicios"),
 });
 
 export async function saveAppointmentServices(input: z.input<typeof servicesSchema>) {
@@ -153,7 +153,7 @@ export async function completeAppointment(input: z.input<typeof completeSchema>)
     for (const item of items) byLine.set(item.line_id, cents((byLine.get(item.line_id) ?? 0) + item.price_usd));
     return supabase.rpc("agenda_complete", {
       p_id: data.id,
-      p_description: `${appointment.client_name} · ${items.map((i) => i.name).join(" + ")}`.slice(0, 160),
+      p_description: `${appointment.client_name} · ${[...new Set(items.map((i) => i.name))].join(" + ")}`.slice(0, 160),
       p_charges: [...byLine].map(([line_id, usd]) => ({ line_id, method: data.method, amount: fromUsd(usd, data.method, rate) })),
       p_is_credit: data.is_credit,
     });
