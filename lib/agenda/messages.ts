@@ -86,5 +86,5 @@ export const debtMessage = ({ clientName, day, services, usd, rate }: Debt) =>
     "Cuando hagas el pago, envíanos el comprobante por aquí. Si ya lo hiciste, avísanos y lo revisamos. ¡Gracias! 💅",
   ].join("\n");
 
-// Without a phone, WhatsApp asks which contact should get the message.
-export const whatsappLink = (phone: string | null, text: string) => `https://wa.me/${phone ?? ""}?text=${encodeURIComponent(text)}`;
+// Without a phone, WhatsApp asks which contact should get the message. The shorter wa.me turns every emoji into "�" when it redirects.
+export const whatsappLink = (phone: string | null, text: string) => `https://api.whatsapp.com/send?${phone ? `phone=${phone}&` : ""}text=${encodeURIComponent(text)}`;

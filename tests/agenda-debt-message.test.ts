@@ -15,7 +15,7 @@ describe("cobrar un pendiente por WhatsApp", () => {
   });
   it("sin tasa configurada usa dólares para no enviar un mensaje sin monto", () => assert.match(debtMessage({ ...debt, rate: null }), /\*Total: \$26,00\*/));
   it("abre el chat de la clienta, o deja elegir el contacto si no hay número", () => {
-    assert.match(whatsappLink("584120000000", "hola"), /^https:\/\/wa\.me\/584120000000\?text=hola$/);
-    assert.equal(whatsappLink(null, "hola"), "https://wa.me/?text=hola");
+    assert.match(whatsappLink("584120000000", "hola"), /^https:\/\/api\.whatsapp\.com\/send\?phone=584120000000&text=hola$/);
+    assert.equal(whatsappLink(null, "hola"), "https://api.whatsapp.com/send?text=hola");
   });
 });

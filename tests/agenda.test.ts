@@ -100,7 +100,7 @@ describe("WhatsApp de la cita", () => {
     assert.match(text, /miércoles.*23 de diciembre.*3:30 pm/i);
     assert.match(text, /Con Ana · 1 h 45 min/);
     assert.match(text, /Total: \$27,50/);
-    assert.match(whatsappLink("584120000000", "a & b"), /^https:\/\/wa\.me\/584120000000\?text=a%20%26%20b$/);
+    assert.match(whatsappLink("584120000000", "a & b"), /^https:\/\/api\.whatsapp\.com\/send\?phone=584120000000&text=a%20%26%20b$/);
   });
   it("la clienta avisa al salón con sus datos y los de la cita", () => {
     const text = requestMessage(appointment, "Ana");
