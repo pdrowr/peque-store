@@ -3,7 +3,7 @@ import { LinkClient } from "@/components/admin/salon/LinkClient";
 import { SettleVisit, UndoSettlement } from "@/components/admin/salon/SettleVisit";
 import { getKnownClients } from "@/lib/agenda/clientData";
 import { debtMessage, whatsappLink } from "@/lib/agenda/messages";
-import { visitUsd } from "@/lib/salon/calc";
+import { expectedMethod, visitUsd } from "@/lib/salon/calc";
 import { getDayRate, getPendingReport, getTeam } from "@/lib/salon/data";
 import { dayMonth, daysBetween, today } from "@/lib/salon/dates";
 import { cents, formatMoney, formatUsd, formatVes, rateLabel, sum } from "@/lib/salon/money";
@@ -48,7 +48,7 @@ export default async function PendingPage() {
                     </span>
                     <strong>{formatUsd(debt)}</strong>
                     <a className="btn-mini wa" href={reminder.href} target="_blank" rel="noreferrer" aria-label={`Cobrar a ${v.description} por WhatsApp`}>Cobrar por WhatsApp</a>
-                    <SettleVisit id={v.id} name={v.description} serviceDay={v.day} debtUsd={debt} rate={rate?.rate ?? null} />
+                    <SettleVisit id={v.id} name={v.description} serviceDay={v.day} debtUsd={debt} rate={rate?.rate ?? null} initialMethod={expectedMethod(v)} />
                   </li>
                 );
               })}

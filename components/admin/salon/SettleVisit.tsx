@@ -4,17 +4,17 @@ import { useState } from "react";
 import { settleVisit, unsettleVisit } from "@/app/admin/(panel)/salon/actions";
 import { today as currentDay } from "@/lib/salon/dates";
 import { amountToInput, cents, formatUsd, parseAmount, toUsd } from "@/lib/salon/money";
-import { DEFAULT_METHOD, METHODS, type Method } from "@/lib/salon/types";
+import { METHODS, type Method } from "@/lib/salon/types";
 import { AmountInput, MethodSelect, methodSymbol } from "./MoneyFields";
 import { useSave } from "./useSave";
 
-type Props = { id: string; name: string; serviceDay: string; debtUsd: number; rate: number | null };
+type Props = { id: string; name: string; serviceDay: string; debtUsd: number; rate: number | null; initialMethod: Method };
 
-export function SettleVisit({ id, name, serviceDay, debtUsd, rate }: Props) {
+export function SettleVisit({ id, name, serviceDay, debtUsd, rate, initialMethod }: Props) {
   const today = currentDay();
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState(today);
-  const [method, setMethod] = useState<Method>(DEFAULT_METHOD);
+  const [method, setMethod] = useState<Method>(initialMethod);
   const [typed, setTyped] = useState<string | null>(null);
   const { error, setError, pending, save } = useSave();
 

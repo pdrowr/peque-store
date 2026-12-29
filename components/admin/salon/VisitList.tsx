@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { deleteVisit } from "@/app/admin/(panel)/salon/actions";
 import type { KnownClient } from "@/lib/agenda/clients";
-import { isOwed, visitUsd } from "@/lib/salon/calc";
+import { expectedMethod, isOwed, visitUsd } from "@/lib/salon/calc";
 import { dayMonth } from "@/lib/salon/dates";
 import { formatMoney } from "@/lib/salon/money";
 import { METHODS, type Visit } from "@/lib/salon/types";
@@ -30,7 +30,7 @@ export function VisitList({ day, rate, lines, clients, visits, locked }: Props) 
               <div className="sal-visit-head">
                 <span className="adm-strong">{visit.description}</span>
                 {isOwed(visit) && <span className="adm-status pendiente sal-paid">Pendiente de pago</span>}
-                {visit.settled_on && <span className="adm-status activo sal-paid">Pagó el {dayMonth(visit.settled_on)}</span>}
+                {visit.settled_on && <span className="adm-status activo sal-paid">Pagó el {dayMonth(visit.settled_on)}{visit.settled_method && ` · ${METHODS[visit.settled_method].label}`}</span>}
                 {!locked && !visit.settled_on && (
                   <span className="adm-row-actions">
                     <button type="button" className="btn-mini ghost" aria-label={`Editar ${visit.description}`} onClick={() => setEditing(visit.id)}>Editar</button>
@@ -46,7 +46,7 @@ export function VisitList({ day, rate, lines, clients, visits, locked }: Props) 
                 </ul>
               )}
               <LinkClient visitId={visit.id} client={clientOf(visit)} fixed={isFromAgenda(visit)} clients={clients} />
-              {isOwed(visit) && <div className="sal-visit-pay"><SettleVisit id={visit.id} name={visit.description} serviceDay={visit.day} debtUsd={rate ? visitUsd(visit, { [day]: rate }) : 0} rate={rate} /></div>}
+              {isOwed(visit) && <div className="sal-visit-pay"><SettleVisit id={visit.id} name={visit.description} serviceDay={visit.day} debtUsd={rate ? visitUsd(visit, { [day]: rate }) : 0} rate={rate} initialMethod={expectedMethod(visit)} /></div>}
               {visit.settled_on && <div className="sal-visit-pay"><UndoSettlement id={visit.id} name={visit.description} /></div>}
             </>
           )}

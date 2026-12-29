@@ -1,6 +1,6 @@
 import { weekDays } from "./dates";
 import { cents, fromUsd, sum, toUsd } from "./money";
-import { METHODS, type Advance, type Day, type Flow, type Line, type LoggedExpense, type Method, type PayrollLine, type PayrollRow, type Visit, type Worker } from "./types";
+import { DEFAULT_METHOD, METHODS, type Advance, type Day, type Flow, type Line, type LoggedExpense, type Method, type PayrollLine, type PayrollRow, type Visit, type Worker } from "./types";
 
 export type RateByDay = Record<string, number>;
 
@@ -26,6 +26,11 @@ export function lineTotals(visits: Visit[], rates: RateByDay): Record<string, nu
 export const isOwed = (visit: Visit) => visit.is_credit && visit.settled_on == null;
 
 export const visitUsd = (visit: Visit, rates: RateByDay) => sum(Object.values(lineTotals([visit], rates)));
+
+export function expectedMethod(visit: Pick<Visit, "salon_charges">): Method {
+  const methods = new Set(visit.salon_charges.map((c) => c.method));
+  return methods.size === 1 ? [...methods][0] : DEFAULT_METHOD;
+}
 
 export const owedUsd = (visits: Visit[], rates: RateByDay) => sum(visits.filter(isOwed).map((v) => visitUsd(v, rates)));
 
