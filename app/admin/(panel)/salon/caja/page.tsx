@@ -3,31 +3,56 @@ import { CashCountPanel, ExpensePanel } from "@/components/admin/salon/CashForms
 import { PeriodNav } from "@/components/admin/salon/PeriodNav";
 import { WeekProduction } from "@/components/admin/salon/WeekProduction";
 import { WeekRate } from "@/components/admin/salon/WeekRate";
-import { computeCash, splitAtClosing } from "@/lib/salon/calc";
+import { computeCash, methodColumns, splitAtClosing } from "@/lib/salon/calc";
 import { getWeekCash, getWeekRate } from "@/lib/salon/data";
 import { dayMonth, isDay, today, weekStart } from "@/lib/salon/dates";
 import { formatUsd, formatVes, sum } from "@/lib/salon/money";
-import type { Currency, Flow, FlowKind } from "@/lib/salon/types";
+import { METHODS, type Currency, type Flow, type FlowKind, type Method } from "@/lib/salon/types";
 import { createClient } from "@/lib/supabase/server";
 
-const OUTCOMES: { kind: FlowKind; label: string }[] = [
+const ROWS: { kind: FlowKind; label: string }[] = [
+  { kind: "cobro", label: "Ingresos" },
   { kind: "gasto", label: "Gastos" },
   { kind: "vale", label: "Vales" },
   { kind: "nomina", label: "Nómina pagada" },
 ];
 
-function SummaryTable({ flows }: { flows: Flow[] }) {
-  const total = (currency: Currency, kind: FlowKind) => sum(flows.filter((f) => f.currency === currency && f.kind === kind).map((f) => f.amount));
-  const net = (currency: Currency) => sum(flows.filter((f) => f.currency === currency).map((f) => f.amount));
+const CURRENCIES: { currency: Currency; label: string }[] = [
+  { currency: "VES", label: "Total Bs" },
+  { currency: "USD", label: "Total $" },
+];
+
+const formatIn = (currency: Currency, amount: number) => (currency === "VES" ? formatVes(amount) : formatUsd(amount));
+
+function SummaryRow({ label, flows, methods, isNet }: { label: string; flows: Flow[]; methods: Method[]; isNet?: boolean }) {
+  const columns = [
+    ...methods.map((m) => ({ key: m, label: METHODS[m].label, currency: METHODS[m].currency, isTotal: false, own: flows.filter((f) => f.method === m) })),
+    ...CURRENCIES.map((c) => ({ key: c.currency, ...c, isTotal: true, own: flows.filter((f) => f.currency === c.currency) })),
+  ];
   return (
-    <table className="adm-table sal-table sal-summary">
-      <thead><tr><th /><th>Bs</th><th>$</th></tr></thead>
-      <tbody>
-        <tr><td>Ingresos</td><td>{formatVes(total("VES", "cobro"))}</td><td>{formatUsd(total("USD", "cobro"))}</td></tr>
-        {OUTCOMES.map((o) => <tr key={o.kind}><td>{o.label}</td><td>{formatVes(total("VES", o.kind))}</td><td>{formatUsd(total("USD", o.kind))}</td></tr>)}
-        <tr className="sal-total"><td>Queda</td><td>{formatVes(net("VES"))}</td><td>{formatUsd(net("USD"))}</td></tr>
-      </tbody>
-    </table>
+    <tr className={isNet ? "sal-total" : undefined} data-empty={(!isNet && flows.length === 0) || undefined}>
+      <td>{label}</td>
+      {columns.map(({ key, label: column, currency, isTotal, own }) => {
+        const amount = sum(own.map((f) => f.amount));
+        const text = amount || isNet ? formatIn(currency, amount) : <span className="adm-muted">—</span>;
+        return <td key={key} data-label={column} data-empty={(!isNet && amount === 0) || undefined}>{isTotal ? <strong>{text}</strong> : text}</td>;
+      })}
+    </tr>
+  );
+}
+
+function SummaryTable({ flows }: { flows: Flow[] }) {
+  const methods = methodColumns((m) => flows.some((f) => f.method === m));
+  return (
+    <div className="sal-scroll">
+      <table className="adm-table sal-table sal-stack sal-summary">
+        <thead><tr><th />{methods.map((m) => <th key={m}>{METHODS[m].label}</th>)}{CURRENCIES.map((c) => <th key={c.currency}>{c.label}</th>)}</tr></thead>
+        <tbody>
+          {ROWS.map((row) => <SummaryRow key={row.kind} label={row.label} methods={methods} flows={flows.filter((f) => f.kind === row.kind)} />)}
+          <SummaryRow label="Queda" methods={methods} flows={flows} isNet />
+        </tbody>
+      </table>
+    </div>
   );
 }
 

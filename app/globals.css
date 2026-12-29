@@ -556,7 +556,6 @@ h1,h2,h3,h4,p{margin:0;}
 .sal-rate-edit input{flex:1 1 120px;min-width:0;}
 .sal-table td,.sal-table th{white-space:nowrap;}
 .sal-table td:not(:first-child),.sal-table th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;}
-.sal-summary{max-width:560px;}
 .sal-total{font-weight:700;}
 .sal-table .sal-total td{border-top:2px solid var(--ink);}
 .sal-table .sal-owed,.sal-table .sal-owed a{color:#B3213D;font-weight:600;}
@@ -881,6 +880,7 @@ details.ag-push{display:block;}
   .sal-stack thead,.sal-stack [data-empty]{display:none;}
   .sal-stack tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--line);}
   .sal-stack tr:last-child{border-bottom:none;}
+  .sal-summary tr{grid-template-columns:repeat(2,minmax(0,1fr));}
   .sal-stack tr:has(+ .sal-send){padding-bottom:0;border-bottom:none;}
   .sal-stack .sal-total{border-top:2px solid var(--ink);}
   .sal-table.sal-stack td,.sal-table.sal-stack .sal-total td{padding:0;border:none;text-align:left;white-space:normal;}
@@ -912,6 +912,4 @@ details.ag-push{display:block;}
 }
 @media(max-width:350px){
   .ag-dates{grid-template-columns:minmax(0,1fr);}
-  .sal-table.sal-summary{font-size:12px;}
-  .sal-table.sal-summary td,.sal-table.sal-summary th{padding-left:2px;padding-right:2px;}
 }

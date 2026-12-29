@@ -1,6 +1,6 @@
 import { weekDays } from "./dates";
 import { cents, fromUsd, sum, toUsd } from "./money";
-import { DEFAULT_METHOD, METHODS, type Advance, type Day, type Flow, type Line, type LoggedExpense, type Method, type PayrollLine, type PayrollRow, type Visit, type Worker } from "./types";
+import { DEFAULT_METHOD, METHODS, METHOD_KEYS, type Advance, type Day, type Flow, type Line, type LoggedExpense, type Method, type PayrollLine, type PayrollRow, type Visit, type Worker } from "./types";
 
 export type RateByDay = Record<string, number>;
 
@@ -52,19 +52,22 @@ export function productionByDay(days: string[], visits: Visit[], rates: RateByDa
   });
 }
 
-export type PaymentGroup = "pago_movil" | "efectivo" | "zelle" | "punto";
-export type PaidByMethod = Record<PaymentGroup, number>;
+export type PaidByMethod = Record<Method, number>;
 
-const paymentGroup = (method: Method): PaymentGroup => (method === "efectivo_usd" || method === "efectivo_bs" ? "efectivo" : method);
+const MAIN_METHODS: Method[] = ["pago_movil", "efectivo_bs", "efectivo_usd"];
+const OCCASIONAL_METHODS: Method[] = ["zelle", "punto"];
+
+export const methodColumns = (isUsed: (method: Method) => boolean): Method[] => [...MAIN_METHODS, ...OCCASIONAL_METHODS.filter(isUsed)];
 
 export function paidByMethod(visits: Visit[], rates: RateByDay): PaidByMethod {
-  const paid: PaidByMethod = { pago_movil: 0, efectivo: 0, zelle: 0, punto: 0 };
+  const paid: PaidByMethod = { pago_movil: 0, efectivo_bs: 0, efectivo_usd: 0, zelle: 0, punto: 0 };
   for (const visit of visits.filter((v) => !isOwed(v))) {
     for (const charge of visit.salon_charges) {
-      paid[paymentGroup(visit.settled_method ?? charge.method)] += toUsd(charge.amount, charge.method, rateFor(rates, visit.day));
+      paid[visit.settled_method ?? charge.method] += toUsd(charge.amount, charge.method, rateFor(rates, visit.day));
     }
   }
-  return { pago_movil: cents(paid.pago_movil), efectivo: cents(paid.efectivo), zelle: cents(paid.zelle), punto: cents(paid.punto) };
+  for (const method of METHOD_KEYS) paid[method] = cents(paid[method]);
+  return paid;
 }
 
 type PayrollInput = {

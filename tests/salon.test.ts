@@ -256,13 +256,13 @@ describe("producción por método de pago", () => {
   const rates = { [MONDAY]: 1000 };
   const owed: Visit = { ...visit(MONDAY, charge("ana-manos", "pago_movil", 7000)), is_credit: true };
 
-  it("junta el efectivo en dólares y en bolívares, y separa los demás métodos", () => {
+  it("separa cada método, también el efectivo en dólares del efectivo en bolívares", () => {
     const visits = [visit(MONDAY, charge("ana-manos", "pago_movil", 15000), charge("ana-pies", "efectivo_usd", 10)), visit(MONDAY, charge("bea-pies", "efectivo_bs", 5000), charge("bea-pies", "zelle", 8))];
-    assert.deepEqual(paidByMethod(visits, rates), { pago_movil: 15, efectivo: 15, zelle: 8, punto: 0 });
+    assert.deepEqual(paidByMethod(visits, rates), { pago_movil: 15, efectivo_bs: 5, efectivo_usd: 10, zelle: 8, punto: 0 });
   });
   it("no cuenta lo pendiente y, al cobrarse, usa el método con que se pagó", () => {
-    assert.deepEqual(paidByMethod([owed], rates), { pago_movil: 0, efectivo: 0, zelle: 0, punto: 0 });
+    assert.deepEqual(paidByMethod([owed], rates), { pago_movil: 0, efectivo_bs: 0, efectivo_usd: 0, zelle: 0, punto: 0 });
     const settled: Visit = { ...owed, settled_on: TUESDAY, settled_method: "efectivo_usd", settled_amount: 7 };
-    assert.deepEqual(paidByMethod([settled], rates), { pago_movil: 0, efectivo: 7, zelle: 0, punto: 0 });
+    assert.deepEqual(paidByMethod([settled], rates), { pago_movil: 0, efectivo_bs: 0, efectivo_usd: 7, zelle: 0, punto: 0 });
   });
 });
