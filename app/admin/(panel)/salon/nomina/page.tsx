@@ -15,15 +15,15 @@ const PAY_DAYS_SHOWN = 14;
 
 function ProductionTable({ days, rows }: { days: string[]; rows: PayrollRow[] }) {
   return (
-    <table className="adm-table sal-table">
+    <table className="adm-table sal-table sal-stack">
       <thead><tr><th>Nombre</th>{days.map((d) => <th key={d}>{shortDay(d)}</th>)}<th>Total</th><th>Gana</th></tr></thead>
       <tbody>
         {rows.flatMap((row) => row.detail.map((line) => (
           <tr key={`${row.worker_id}-${line.label}`}>
             <td><span className="adm-strong">{row.worker_name}</span> <small className="adm-muted">{line.label}</small></td>
-            {days.map((d, i) => <td key={d}>{line.days[i] ? formatUsd(line.days[i]) : <span className="adm-muted">—</span>}</td>)}
-            <td><strong>{formatUsd(line.total)}</strong></td>
-            <td>{line.pct > 0 ? <>{formatUsd(line.commission)} <small className="adm-muted">{line.pct}%</small></> : <span className="adm-muted">—</span>}</td>
+            {days.map((d, i) => <td key={d} data-label={shortDay(d)} data-empty={!line.days[i] || undefined}>{line.days[i] ? formatUsd(line.days[i]) : <span className="adm-muted">—</span>}</td>)}
+            <td data-label="Total"><strong>{formatUsd(line.total)}</strong></td>
+            <td data-label="Gana" data-empty={line.pct === 0 || undefined}>{line.pct > 0 ? <>{formatUsd(line.commission)} <small className="adm-muted">{line.pct}%</small></> : <span className="adm-muted">—</span>}</td>
           </tr>
         )))}
       </tbody>
@@ -44,7 +44,7 @@ function PaymentTable({ rows, owed, workers, period }: PaymentTableProps) {
   const phoneOf = (id: string) => workers.find((w) => w.id === id)?.phone;
   const hasCarry = rows.some((r) => r.carry_usd < 0);
   return (
-    <table className="adm-table sal-table">
+    <table className="adm-table sal-table sal-stack">
       <thead><tr><th>Nombre</th><th>Comisión</th><th>Vales</th>{hasCarry && <th>Saldo anterior</th>}<th>A pagar</th></tr></thead>
       <tbody>
         {rows.map((r) => (
@@ -55,10 +55,10 @@ function PaymentTable({ rows, owed, workers, period }: PaymentTableProps) {
                 {owed[r.worker_id] > 0 && <small className="adm-muted sal-paid-detail">{formatUsd(owed[r.worker_id])} de su producción sin cobrar</small>}
                 {"paid_amount" in r && r.paid_amount > 0 && <small className="adm-muted sal-paid-detail">{METHODS[r.pay_method].label} {formatMoney(r.paid_amount, METHODS[r.pay_method].currency)}</small>}
               </td>
-              <td>{formatUsd(r.commission_usd)}</td>
-              <td>{formatUsd(r.advances_usd === 0 ? 0 : -r.advances_usd)}</td>
-              {hasCarry && <td>{formatUsd(r.carry_usd)}</td>}
-              <td><strong>{formatUsd(r.net_usd)}</strong></td>
+              <td data-label="Comisión">{formatUsd(r.commission_usd)}</td>
+              <td data-label="Vales">{formatUsd(r.advances_usd === 0 ? 0 : -r.advances_usd)}</td>
+              {hasCarry && <td data-label="Saldo anterior">{formatUsd(r.carry_usd)}</td>}
+              <td data-label="A pagar"><strong>{formatUsd(r.net_usd)}</strong></td>
             </tr>
             <tr className="sal-send"><td colSpan={hasCarry ? 5 : 4}><SendSummary row={r} phone={phoneOf(r.worker_id)} period={period} /></td></tr>
           </Fragment>

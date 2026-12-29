@@ -29,7 +29,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   ];
   const produced = { now: sum(workers.map((w) => w.current)), then: sum(workers.map((w) => w.previous)) };
   const columns = (label: string) => <thead><tr><th>{label}</th><th>{monthOnly(`${month}-01`)}</th>{previous && <><th>{monthOnly(`${before}-01`)}</th><th>Cambio</th></>}</tr></thead>;
-  const cells = (now: number, then: number | undefined) => <><td>{formatUsd(now)}</td>{previous && <><td>{formatUsd(then ?? 0)}</td><td><Change current={now} previous={then ?? 0} /></td></>}</>;
+  const cells = (now: number, then: number | undefined) => <><td data-label={monthOnly(`${month}-01`)}>{formatUsd(now)}</td>{previous && <><td data-label={monthOnly(`${before}-01`)}>{formatUsd(then ?? 0)}</td><td data-label="Cambio"><Change current={now} previous={then ?? 0} /></td></>}</>;
 
   return (
     <>
@@ -45,7 +45,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
           <h2>Resumen del mes</h2>
           {month === thisMonth && previous && <p className="adm-muted">Este mes no ha terminado y se compara con el anterior completo.</p>}
           <div className="sal-scroll">
-            <table className="adm-table sal-table rp-table">
+            <table className={`adm-table sal-table rp-table ${previous ? "sal-stack" : ""}`}>
               {columns("Concepto")}
               <tbody>
                 {rows.map((r) => <tr key={r.label}><td>{r.label}{r.note && <small className="adm-muted">{r.note}</small>}</td>{cells(r.now, r.then)}</tr>)}
@@ -61,7 +61,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
           <h2>Producido por persona</h2>
           {workers.length === 0 ? <p className="adm-muted">No hay servicios registrados este mes.</p> : (
             <div className="sal-scroll">
-              <table className="adm-table sal-table rp-table">
+              <table className={`adm-table sal-table rp-table ${previous ? "sal-stack" : ""}`}>
                 {columns("Persona")}
                 <tbody>
                   {workers.map((w) => <tr key={w.id}><td>{w.name}</td>{cells(w.current, w.previous)}</tr>)}

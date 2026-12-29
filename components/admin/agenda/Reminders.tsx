@@ -28,5 +28,5 @@ function ReminderRow({ reminder, today }: { reminder: Reminder; today: string })
 }
 
 export function Reminders({ reminders, today }: { reminders: Reminder[]; today: string }) {
-  return <ul className="adm-list cl-list">{reminders.map((r) => <ReminderRow key={r.group_id} reminder={r} today={today} />)}</ul>;
+  return <ul className="adm-list cl-list ag-reminders">{reminders.map((r) => <ReminderRow key={r.group_id} reminder={r} today={today} />)}</ul>;
 }
