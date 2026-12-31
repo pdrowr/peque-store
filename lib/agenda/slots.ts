@@ -49,6 +49,8 @@ export function nearestOpenDay(days: OpenDay[], wanted: string | null): string |
   return (open.find((d) => wanted === null || d.day >= wanted) ?? open.at(-1))?.day ?? null;
 }
 
+export const fromFirstOpen = (days: OpenDay[]): OpenDay[] => days.slice(Math.max(0, days.findIndex((d) => d.starts.length > 0)));
+
 export function lanesFor(items: { id: string; starts: number; ends: number }[]): { lanes: Map<string, number>; count: number } {
   const lanes = new Map<string, number>();
   const ends: number[] = [];

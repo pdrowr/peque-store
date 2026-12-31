@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fromFirstOpen } from "@/lib/agenda/slots";
 import { formatClock } from "@/lib/agenda/time";
 import type { OpenDay } from "@/lib/agenda/types";
 import { dayMonth, longDay, shortDay } from "@/lib/salon/dates";
@@ -9,7 +10,8 @@ const PAGE = 7;
 
 type Props = { days: OpenDay[]; day: string | null; starts: number | null; noon: number; onDay: (day: string) => void; onStart: (start: number) => void };
 
-export function SlotPicker({ days, day, starts, noon, onDay, onStart }: Props) {
+export function SlotPicker({ days: allDays, day, starts, noon, onDay, onStart }: Props) {
+  const days = fromFirstOpen(allDays);
   const [page, setPage] = useState(() => Math.max(0, Math.floor(days.findIndex((d) => d.day === day) / PAGE)));
   const shown = days.slice(page * PAGE, (page + 1) * PAGE);
   const slots = days.find((d) => d.day === day)?.starts ?? [];
